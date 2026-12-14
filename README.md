@@ -28,14 +28,20 @@ supabase/
 
 ## Modelo de datos inicial
 
-- `profiles`: un perfil por usuario de Supabase Auth (se crea solo al registrarse).
-- `subjects` y `topics`: materias y temas de cada usuario.
-- `materials`: PDFs, docs, videos, links o notas, con estado de procesamiento y resumen. Pueden ser personales o publicarse en un aula.
-- `classrooms` y `classroom_members`: aulas de profesores o universidades, públicas o privadas, con rol `teacher` o `student`.
-- `messages`: chat por aula, publicado en Realtime.
-- Bucket privado `materials` en Storage, con una carpeta por usuario.
+Migración en `supabase/migrations/20261214000000_init.sql`:
 
-Todas las tablas tienen Row Level Security activado.
+- `profiles`: un perfil por usuario de Auth, con `account_type` (alumno, profesor, autodidacta, staff de institución). Se crea solo al registrarse.
+- `institutions`, `institution_members` e `invitations`: universidades con sus roles e invitaciones por email.
+- `classrooms` y `classroom_members`: aulas privadas, de institución o públicas, con roles `teacher`, `assistant` y `student`.
+- `subjects` y `topics`: materias y temas, personales o de un aula.
+- `materials`, `material_chunks` y `ai_outputs`: archivos y links, su texto en fragmentos con embeddings (pgvector) y lo que generan los agentes (resúmenes, puntos clave, flashcards, quizzes).
+- `conversations`, `conversation_members` y `messages`: chats directos, de aula y con el tutor de IA, publicados en Realtime.
+- Funciones RPC: `join_classroom(code)`, `accept_invitation(token)` y `start_direct_conversation(user)`.
+- Buckets de Storage `materials` (privado) y `avatars`.
+
+Todas las tablas de `public` tienen Row Level Security; las funciones auxiliares viven en el esquema `private`, que la API no expone.
+
+Al registrar un usuario, el cliente tiene que mandar `full_name` y `account_type` en `options.data` de `supabase.auth.signUp` (tipo `SignUpMetadata` en `@kora/shared`).
 
 ## Cómo arrancar
 
@@ -74,4 +80,4 @@ Para agregar dependencias a mobile usá `npx expo install <paquete>` dentro de `
 
 ## CI
 
-GitHub Actions corre en cada PR y en `main`: lint, typecheck y build del monorepo, y aplica las migraciones sobre un Postgres de Supabase para verificar que el SQL es válido.
+GitHub Actions corre en cada PR y en `main`: lint, typecheck y build del monorepo, aplica las migraciones sobre un Postgres de Supabase y verifica que `database.types.ts` esté al día con el esquema.
