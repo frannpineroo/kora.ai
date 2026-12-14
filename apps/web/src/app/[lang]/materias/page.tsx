@@ -4,18 +4,22 @@ import { ShelfIllustration } from "@/components/illustrations";
 import { NewSubjectButton, NewSubjectTile } from "@/components/new-subject";
 import { SubjectCard } from "@/components/subject-card";
 import { Alert, EmptyState, Skeleton } from "@/components/ui/feedback";
+import { getT } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { subjectColor } from "@/lib/subject-color";
 
-export const metadata: Metadata = { title: "Mis materias · kora.ai" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).meta.subjects };
+}
 
-export default function SubjectsPage() {
+export default async function SubjectsPage() {
+  const t = await getT();
   return (
     <main className="flex w-full flex-1 flex-col gap-10 px-5 py-8 sm:px-10 lg:px-14 lg:py-10">
       <header className="flex flex-wrap items-end justify-between gap-5">
         <div className="flex flex-col gap-2">
-          <h1 className="font-display text-4xl font-normal leading-[1.05] tracking-tight sm:text-[48px]">Mis materias</h1>
-          <p className="text-[15px] text-muted">Cada materia tiene sus temas, y cada tema tus PDFs y resúmenes.</p>
+          <h1 className="font-display text-4xl font-normal leading-[1.05] tracking-tight sm:text-[48px]">{t.subjects.title}</h1>
+          <p className="text-[15px] text-muted">{t.subjects.subtitle}</p>
         </div>
         <NewSubjectButton />
       </header>
@@ -27,7 +31,7 @@ export default function SubjectsPage() {
 }
 
 async function SubjectList() {
-  const { supabase, user } = await requireUser();
+  const [{ supabase, user }, t] = await Promise.all([requireUser(), getT()]);
   const { data: subjects, error } = await supabase
     .from("subjects")
     .select("id, name, color, topics(count), materials(count)")
@@ -36,8 +40,8 @@ async function SubjectList() {
 
   if (error) {
     return (
-      <Alert title="No se pudieron cargar tus materias">
-        Revisá tu conexión y recargá la página. ({error.message})
+      <Alert title={t.subjects.loadError}>
+        {t.subjects.loadErrorBody} ({error.message})
       </Alert>
     );
   }
@@ -45,10 +49,10 @@ async function SubjectList() {
     return (
       <EmptyState
         illustration={<ShelfIllustration />}
-        title="Todavía no tenés materias"
-        action={<NewSubjectButton label="Crear mi primera materia" />}
+        title={t.subjects.emptyTitle}
+        action={<NewSubjectButton label={t.newSubject.createFirst} />}
       >
-        Creá la primera, por ejemplo “Análisis Matemático I”. Adentro vas a poder armar temas y subir tus apuntes.
+        {t.subjects.emptyBody}
       </EmptyState>
     );
   }
@@ -76,7 +80,6 @@ async function SubjectList() {
 function SubjectGridSkeleton() {
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
-      <span className="sr-only">Cargando materias…</span>
       {[0, 1, 2].map((i) => (
         <Skeleton key={i} className="h-[248px] rounded-[24px]" />
       ))}

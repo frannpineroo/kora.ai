@@ -2,7 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import { Suspense } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
-import "./globals.css";
+import { I18nProvider } from "@/i18n/client";
+import { LOCALES } from "@/i18n/config";
+import { getLocale, getT } from "@/i18n/server";
+import "../globals.css";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -16,10 +19,15 @@ const fraunces = Fraunces({
   axes: ["opsz"],
 });
 
-export const metadata: Metadata = {
-  title: "kora.ai",
-  description: "Estudiá con agentes de IA: resúmenes, materias y aulas.",
-};
+/** Se prerenderiza una versión de cada página por idioma; el proxy elige cuál servir. */
+export function generateStaticParams() {
+  return LOCALES.map((lang) => ({ lang }));
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t.meta.title, description: t.meta.description };
+}
 
 export const viewport: Viewport = {
   themeColor: [
@@ -31,9 +39,10 @@ export const viewport: Viewport = {
 /** Aplica el tema elegido (claro u oscuro) antes de pintar, para que no parpadee. */
 const THEME_SCRIPT = `try{var t=localStorage.getItem("kora-tema");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
+  const [locale, t] = await Promise.all([getLocale(), getT()]);
   return (
-    <html lang="es" suppressHydrationWarning className={`${inter.variable} ${fraunces.variable} h-full antialiased`}>
+    <html lang={locale} suppressHydrationWarning className={`${inter.variable} ${fraunces.variable} h-full antialiased`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
@@ -42,16 +51,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           href="#contenido"
           className="sr-only z-[80] rounded-full bg-accent px-4 py-2 font-semibold text-accent-fg focus:not-sr-only focus:fixed focus:left-4 focus:top-3"
         >
-          Saltar al contenido
+          {t.common.skipToContent}
         </a>
-        <div className="flex min-h-dvh flex-col lg:flex-row">
-          <Suspense fallback={null}>
-            <AppSidebar />
-          </Suspense>
-          <div id="contenido" className="flex min-w-0 flex-1 flex-col">
-            {children}
+        <I18nProvider locale={locale}>
+          <div className="flex min-h-dvh flex-col lg:flex-row">
+            <Suspense fallback={null}>
+              <AppSidebar />
+            </Suspense>
+            <div id="contenido" className="flex min-w-0 flex-1 flex-col">
+              {children}
+            </div>
           </div>
-        </div>
+        </I18nProvider>
       </body>
     </html>
   );

@@ -7,6 +7,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { PencilIcon, TrashIcon } from "@/components/ui/icons";
 import { ActionsMenu } from "@/components/ui/menu";
+import { useT } from "@/i18n/client";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
 
@@ -15,7 +16,7 @@ export function EditableHeader({
   id,
   field,
   value,
-  noun,
+  labels,
   rename,
   remove,
   deleteWarning,
@@ -23,12 +24,13 @@ export function EditableHeader({
   id: string;
   field: "name" | "title";
   value: string;
-  /** "materia" o "tema", para los textos. */
-  noun: string;
+  /** Textos del menú según sea materia o tema ("Borrar materia" / "Delete topic"). */
+  labels: { rename: string; renameTitle: string; delete: string };
   rename: Action;
   remove: Action;
   deleteWarning: string;
 }) {
+  const t = useT();
   const [mode, setMode] = useState<"view" | "edit" | "delete">("view");
   const [renameState, renameAction, renaming] = useActionState<FormState, FormData>(async (prev, fd) => {
     const result = await rename(prev, fd);
@@ -43,40 +45,40 @@ export function EditableHeader({
         {value}
       </h1>
       <ActionsMenu
-        label={`Opciones de “${value}”`}
+        label={t.common.optionsFor(value)}
         items={[
-          { label: "Renombrar", icon: <PencilIcon size={16} />, onSelect: () => setMode("edit") },
-          { label: `Borrar ${noun}`, icon: <TrashIcon size={16} />, danger: true, onSelect: () => setMode("delete") },
+          { label: labels.rename, icon: <PencilIcon size={16} />, onSelect: () => setMode("edit") },
+          { label: labels.delete, icon: <TrashIcon size={16} />, danger: true, onSelect: () => setMode("delete") },
         ]}
       />
 
-      <Dialog open={mode === "edit"} onClose={() => setMode("view")} title={`Renombrar ${noun}`}>
+      <Dialog open={mode === "edit"} onClose={() => setMode("view")} title={labels.renameTitle}>
         <form action={renameAction} className="flex flex-col gap-5">
           <input type="hidden" name="id" value={id} />
-          <Field label="Nombre" error={renameState.error}>
+          <Field label={t.subject.nameLabel} error={renameState.error}>
             <Input name={field} defaultValue={value} required autoFocus maxLength={120} aria-invalid={!!renameState.error} />
           </Field>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setMode("view")}>
-              Cancelar
+              {t.common.cancel}
             </Button>
-            <Button type="submit" variant="primary" loading={renaming} loadingText="Guardando…">
-              Guardar
+            <Button type="submit" variant="primary" loading={renaming} loadingText={t.common.saving}>
+              {t.common.save}
             </Button>
           </div>
         </form>
       </Dialog>
 
-      <Dialog open={mode === "delete"} onClose={() => setMode("view")} title={`¿Borrar “${value}”?`} description={deleteWarning}>
+      <Dialog open={mode === "delete"} onClose={() => setMode("view")} title={t.common.deleteTitle(value)} description={deleteWarning}>
         <form action={deleteAction} className="flex flex-col gap-4">
           <input type="hidden" name="id" value={id} />
           {deleteState.error && <p role="alert" className="text-sm text-danger-text">{deleteState.error}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setMode("view")}>
-              Cancelar
+              {t.common.cancel}
             </Button>
-            <Button type="submit" variant="danger" loading={deleting} loadingText="Borrando…">
-              Sí, borrar
+            <Button type="submit" variant="danger" loading={deleting} loadingText={t.common.deleting}>
+              {t.common.confirmDelete}
             </Button>
           </div>
         </form>

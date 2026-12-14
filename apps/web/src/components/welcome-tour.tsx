@@ -1,28 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckIcon } from "@/components/ui/icons";
+import { useT } from "@/i18n/client";
 
-type Step = { target: string; title: string; body: string };
-
-const STEPS: Step[] = [
-  {
-    target: "new-subject",
-    title: "Empezá por una materia",
-    body: "Tocá este botón y ponele el nombre de una materia que estés cursando. Adentro vas a armar temas y subir tus PDFs.",
-  },
-  {
-    target: "getting-started",
-    title: "Seguí tu avance",
-    body: "Esta lista te lleva paso a paso hasta tu primer resumen con IA. Se va tildando sola a medida que avanzás.",
-  },
-  {
-    target: "user-menu",
-    title: "Tu cuenta",
-    body: "Acá elegís el modo claro u oscuro, podés volver a ver este tour cuando quieras, o salir de kora.",
-  },
-];
+type Step = { target: TourTarget; title: string; body: string };
+type TourTarget = "new-subject" | "getting-started" | "user-menu";
+const TARGETS: TourTarget[] = ["new-subject", "getting-started", "user-menu"];
 
 const PAD = 6;
 const GAP = 14;
@@ -50,10 +35,13 @@ function findTarget(name: string): HTMLElement | null {
  */
 export function WelcomeTour({ userId, firstName }: { userId: string; firstName?: string }) {
   // -1: cerrado · 0: bienvenida · 1..n: pasos · n+1: terminado (aviso)
+  const dict = useT();
+  const t = dict.tour;
+  const all = useMemo<Step[]>(() => TARGETS.map((target) => ({ target, ...t.steps[target] })), [t]);
   const [step, setStep] = useState(-1);
   const [rect, setRect] = useState<Rect | null>(null);
   const primary = useRef<HTMLButtonElement>(null);
-  const [steps, setSteps] = useState<Step[]>(STEPS);
+  const [steps, setSteps] = useState<Step[]>(all);
 
   useEffect(() => {
     const forced = new URLSearchParams(window.location.search).get("tour") === "1";
@@ -71,22 +59,22 @@ export function WelcomeTour({ userId, firstName }: { userId: string; firstName?:
     if (forced || !seen) {
       // Solo los pasos cuyo botón está en pantalla.
       const id = window.setTimeout(() => {
-        setSteps(STEPS.filter((s) => findTarget(s.target)));
+        setSteps(all.filter((s) => findTarget(s.target)));
         setStep(0);
       }, 400);
       return () => window.clearTimeout(id);
     }
-  }, [userId]);
+  }, [userId, all]);
 
   // Reabrir el tour desde el menú de la cuenta estando ya en el inicio.
   useEffect(() => {
     const start = () => {
-      setSteps(STEPS.filter((s) => findTarget(s.target)));
+      setSteps(all.filter((s) => findTarget(s.target)));
       setStep(0);
     };
     window.addEventListener("kora:tour", start);
     return () => window.removeEventListener("kora:tour", start);
-  }, []);
+  }, [all]);
 
   const finish = useCallback(
     (showToast: boolean) => {
@@ -155,9 +143,9 @@ export function WelcomeTour({ userId, firstName }: { userId: string; firstName?:
         <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-accent-fg">
           <CheckIcon size={14} />
         </span>
-        <span className="flex-1">Listo. Podés volver a ver el tour desde tu cuenta.</span>
+        <span className="flex-1">{t.doneToast}</span>
         <button type="button" onClick={() => setStep(-1)} className="font-semibold text-accent-text hover:underline">
-          Cerrar
+          {dict.common.close}
         </button>
       </div>
     );
@@ -176,18 +164,17 @@ export function WelcomeTour({ userId, firstName }: { userId: string; firstName?:
             k
           </span>
           <h2 id="tour-title" className="font-display text-[30px] font-normal leading-tight tracking-tight">
-            {firstName ? `Te damos la bienvenida a kora, ${firstName}` : "Te damos la bienvenida a kora"}
+            {t.welcome(firstName)}
           </h2>
           <p className="text-muted">
-            Te mostramos en {total === 1 ? "1 paso" : `${total} pasos`} cómo organizar tus materias y sacar resúmenes
-            de tus PDFs con IA. Dura menos de un minuto.
+            {t.intro(total)}
           </p>
           <div className="mt-3 flex w-full flex-col-reverse gap-2.5 sm:flex-row">
             <Button full onClick={() => finish(false)}>
-              Ahora no
+              {t.notNow}
             </Button>
             <Button ref={primary} full variant="primary" onClick={() => setStep(total ? 1 : total + 1)}>
-              Empezar el tour
+              {t.start}
             </Button>
           </div>
         </div>
@@ -246,7 +233,7 @@ export function WelcomeTour({ userId, firstName }: { userId: string; firstName?:
           style={{ left: arrowLeft }}
         />
         <span className="text-xs font-semibold text-accent-text">
-          Paso {step} de {total}
+          {t.stepOf(step, total)}
         </span>
         <h2 id="tour-step-title" className="font-display text-[22px] font-normal leading-snug">
           {current.title}
@@ -257,11 +244,11 @@ export function WelcomeTour({ userId, firstName }: { userId: string; firstName?:
         <div className="mt-1.5 flex items-center gap-2">
           {step === 1 ? (
             <Button size="sm" variant="ghost" className="-ml-2" onClick={() => finish(false)}>
-              Saltar tour
+              {t.skip}
             </Button>
           ) : (
             <Button size="sm" variant="ghost" className="-ml-2" onClick={() => setStep(step - 1)}>
-              Atrás
+              {t.back}
             </Button>
           )}
           <span className="ml-auto flex gap-1.5" aria-hidden="true">
@@ -275,7 +262,7 @@ export function WelcomeTour({ userId, firstName }: { userId: string; firstName?:
             variant="primary"
             onClick={() => (step === total ? finish(true) : setStep(step + 1))}
           >
-            {step === total ? "Terminar" : "Siguiente"}
+            {step === total ? t.finish : t.next}
           </Button>
         </div>
       </div>
