@@ -1,0 +1,10 @@
+node_modules/
+.turbo/
+.DS_Store
+*.log
+.env
+.env*.local
+!.env.example
+coverage/
+supabase/.temp/
+supabase/.branches/
