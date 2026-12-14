@@ -39,6 +39,15 @@ export const en: Dictionary = {
     topics: (n: number) => plural(n, "topic", "topics"),
     pdfs: (n: number) => plural(n, "PDF", "PDFs"),
     pages: (n: number) => plural(n, "page", "pages"),
+    modules: (n: number) => plural(n, "module", "modules"),
+    exercises: (n: number) => plural(n, "exercise", "exercises"),
+    sources: (n: number) => plural(n, "source", "sources"),
+    terms: (n: number) => plural(n, "term", "terms"),
+    questions: (n: number) => plural(n, "question", "questions"),
+  },
+
+  study: {
+    pages: (range: string) => (/[–,]/.test(range) ? `pp. ${range}` : `p. ${range}`),
   },
 
   accountTypes: {
@@ -75,20 +84,20 @@ export const en: Dictionary = {
     label: "Course name",
     placeholder: "e.g. Calculus I",
     title: "New course",
-    description: "You’ll add topics inside it and upload your PDFs there.",
+    description: "Next, add your notes, problem sets and links, and kora organizes it into modules.",
     trigger: "New course",
     submit: "Create course",
-    tileHint: "Each one with its own color, topics and notes",
+    tileHint: "Each one with its own color, modules and sources",
     createFirst: "Create my first course",
   },
 
   subjects: {
     title: "My courses",
-    subtitle: "Every course has its topics, and every topic has your PDFs and summaries.",
+    subtitle: "Add the sources for each course and kora organizes them into modules, exercises and dates.",
     loadError: "We couldn’t load your courses",
     loadErrorBody: "Check your connection and reload the page.",
     emptyTitle: "No courses yet",
-    emptyBody: "Start with one you’re taking right now, like “Calculus I”. Inside, you’ll add topics and upload your notes.",
+    emptyBody: "Start with one you’re taking right now, like “Calculus I”. Inside, you add your notes and kora builds the modules.",
   },
 
   subject: {
@@ -97,8 +106,8 @@ export const en: Dictionary = {
     renameTitle: "Rename course",
     delete: "Delete course",
     nameLabel: "Name",
-    deleteWarning: (topics: number) =>
-      `This deletes the course, ${topics === 1 ? "its topic" : `its ${topics} topics`}, and all of its PDFs and summaries. This can’t be undone.`,
+    deleteWarning: (modules: number, sources: number) =>
+      `This deletes the course, ${modules === 1 ? "its module" : `its ${modules} modules`}, ${sources === 1 ? "its source" : `its ${sources} sources`}, and everything kora built from them. This can’t be undone.`,
     topicsHeading: "Topics",
     newTopic: "New topic",
     topicLabel: "Topic name",
@@ -117,6 +126,154 @@ export const en: Dictionary = {
     delete: "Delete topic",
     deleteWarning: (pdfs: number) =>
       `This deletes the topic, ${pdfs === 1 ? "its PDF" : `its ${pdfs} PDFs`}, and their summaries. This can’t be undone.`,
+  },
+
+  workspace: {
+    tabsLabel: "Course sections",
+    tabs: { modulos: "Modules", ejercicios: "Exercises", fechas: "Dates & links", fuentes: "Sources" },
+    addSources: "Add sources",
+    nextDate: (title: string, days: number) =>
+      `next up: ${title}, ${days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`}`,
+  },
+
+  sources: {
+    stepsLabel: "Steps to set up the course",
+    steps: ["Add your sources", "kora organizes", "Your study space"],
+    onboardingTitle: "Bring everything for ",
+    onboardingBody:
+      "The syllabus, your notes, problem sets, the schedule, the course page. The more you add, the better kora builds your modules.",
+    dropTitle: "Drop files here",
+    dropActive: "Drop them to add them",
+    dropHint: "PDF or Word (.docx) · up to 50 MB each",
+    choose: "Choose files",
+    uploading: (name: string) => `Uploading ${name}…`,
+    unsupported: (name: string) =>
+      `“${name}” can’t be added yet: PDF and Word (.docx) work for now. You can save a PowerPoint as a PDF.`,
+    tooBig: (name: string) => `“${name}” is over 50 MB.`,
+    uploadFailed: (name: string, msg: string) => `We couldn’t upload “${name}”${msg ? `: ${msg}` : "."}`,
+    linkTitle: "Paste a link",
+    linkHint: "Your course page, a YouTube video or a Google Doc. For now kora saves and shows links; it doesn’t read them yet.",
+    linkLabel: "Link",
+    linkAdd: "Add",
+    linkInvalid: "Paste a full link, like https://canvas.university.edu",
+    linkFailed: (msg: string) => `We couldn’t save the link: ${msg}`,
+    promise: {
+      modules: { title: "Modules", body: "The units of the course, each with its own summary, glossary and questions." },
+      exercises: { title: "Exercises", body: "Every exercise from your sources, sorted by module, ready to check off." },
+      dates: { title: "Dates & links", body: "Exams, due dates and the links inside your PDFs, all in one place." },
+    },
+    footerNote: "You can add more sources anytime and organize again.",
+    footerNeedsFile: "Add at least one PDF or Word file so kora can organize the course.",
+    organize: "Organize my course",
+    organizeTitle: "When everything’s here, organize the course",
+    organizedTitle: "Your course is organized",
+    newSinceTitle: (n: number) => (n === 1 ? "You added 1 new source" : `You added ${n} new sources`),
+    reorganize: "Organize again",
+    reorganizeHint: "kora rereads every source and rebuilds the modules, exercises and dates.",
+    reorganizeTitle: "Organize the course again?",
+    reorganizeBody:
+      "kora rebuilds the modules, exercises, dates and links from all your sources. Topics you created yourself stay as they are, and exercises you’ve finished stay checked.",
+    manageHint: "After adding or removing sources, organize again so kora takes them into account.",
+    noneYet: "You haven’t added any sources yet.",
+    kindLink: "Link",
+    kindVideo: "Video",
+    statusPending: "Read when you organize",
+    statusReady: "Read",
+    statusFailed: "Couldn’t be read",
+    usedIn: (n: number) => (n === 1 ? "Used in 1 place" : `Used in ${n} places`),
+    open: "Open",
+    remove: "Remove source",
+    removeConfirm: "Yes, remove",
+    removeWarning: "This deletes the file from the course. What kora already built stays until you organize again.",
+  },
+
+  organize: {
+    queuedTitle: "Your course is in line to be organized",
+    workingTitle: "kora is reading your sources and building the course",
+    working: (ago: string) =>
+      `Started ${ago}. It usually takes 1 to 4 minutes, depending on how many pages you added. Feel free to keep browsing.`,
+    attemptFailed: (attempt: number, max: number, reason: string) =>
+      `Attempt ${attempt} of ${max} didn’t work (${reason.toLowerCase().replace(/\.$/, "")}). Your sources are saved and it will retry on its own`,
+    failedTitle: "We couldn’t organize the course",
+    failedBody: (reason: string) => `${reason.replace(/\.$/, "")}. Your sources are still saved.`,
+    ready: (modules: number, exercises: number, dates: number) =>
+      `Done: ${plural(modules, "module", "modules")}, ${plural(exercises, "exercise", "exercises")} and ${plural(dates, "date", "dates")}.`,
+    skippedTitle: "Some sources couldn’t be read",
+    newSources: (n: number) =>
+      n === 1 ? "You added 1 source after organizing." : `You added ${n} sources after organizing.`,
+    reorganizeLink: "Organize again",
+  },
+
+  modules: {
+    emptyTitle: "No modules yet",
+    emptyBody: "Add your sources and click “Organize my course”: kora builds the modules, exercises and dates.",
+    emptyAction: "Go to Sources",
+    ownTopics: "Your topics",
+    ownTopicsHint: "Topics you create yourself, alongside the modules.",
+    organizeHint: "You can also add sources and let kora build the modules.",
+    noSummaryYet: "No summary yet",
+    progressTitle: "Exercises done",
+    progress: (done: number, total: number) => `${done}/${total}`,
+  },
+
+  exercises: {
+    emptyTitle: "No exercises yet",
+    emptyBody: "Once kora organizes the course, every exercise from your sources shows up here.",
+    emptyModule: "This module doesn’t have exercises in your sources.",
+    filterLabel: "Filter exercises",
+    filterAll: "All",
+    filterPending: (n: number) => `To do · ${n}`,
+    filterDone: (n: number) => `Done · ${n}`,
+    summary: (done: number, total: number) => `${done} of ${total} done`,
+    noneInFilter: "No exercises match this filter.",
+    otherGroup: "Other exercises",
+    progress: (done: number, total: number) => `${done} of ${total}`,
+    number: (n: number) => `Ex. ${n}`,
+    markDone: (n: number) => `Exercise ${n} done`,
+    difficulty: (n: number) => ["", "Easy", "Medium", "Hard"][n] ?? "",
+    showHint: "Get a hint",
+    hideHint: "Hide hint",
+    saveFailed: "We couldn’t save that. Check your connection and try again.",
+  },
+
+  dates: {
+    datesTitle: "Key dates",
+    linksTitle: "Links",
+    factsTitle: "About the course",
+    noDates: "kora didn’t find dates in your sources. If you have the schedule, add it.",
+    noExactDate: "No exact date",
+    addedByYou: "Added by you",
+    inDays: (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`),
+    emptyTitle: "No dates or links yet",
+    emptyBody: "Once kora organizes the course, exam and due dates and the links in your sources show up here.",
+  },
+
+  module: {
+    eyebrow: (n: number) => `Module ${n}`,
+    renameTitle: "Rename module",
+    delete: "Delete module",
+    deleteWarning: "This deletes the module, its summary and its exercises. Your sources stay. If you organize again, kora can rebuild it.",
+    madeFrom: (list: string) => `Built from ${list}`,
+    tabsLabel: "Module sections",
+    tabs: { resumen: "Summary", glosario: "Glossary", preguntas: "Questions", ejercicios: "Exercises", fuentes: "Sources" },
+    pickPdf: "Choose a PDF",
+    emptyTitle: "This topic doesn’t have a summary yet",
+    emptyBody: "Add your sources to the course and organize it: kora builds the summary, glossary and questions for each module.",
+    emptyAction: "Go to Sources",
+    bySection: "Section by section",
+    openAtPage: "Open at this page",
+    showAnswer: "Show answer",
+    hideAnswer: "Hide",
+    noSourcesTitle: "This module has no sources",
+    noSourcesBody: "Sources are added to the course.",
+    noSourcesLink: "Go to Sources",
+    pageOf: (page: number, total: number) => `Page ${page} of ${total}`,
+    openFull: "Open full file",
+    openLink: "Open link",
+    viewerFailed: "We couldn’t open the file. Try reloading the page.",
+    docxHint: "Word documents can’t be previewed here: download it to open it.",
+    linkHint: "It’s a link: it opens in a new tab.",
+    download: "Download",
   },
 
   materials: {
@@ -174,7 +331,7 @@ export const en: Dictionary = {
       quota: "The free AI plan hit its limit",
       unreadable: "We couldn’t read the PDF. Is it damaged or password-protected?",
       tooManyPages: (pages: number, max: number) => `This PDF has ${pages} pages; the limit is ${max}`,
-      empty: "This document has no text to summarize",
+      empty: "This document has no text to read",
       onlyPdf: "Only PDFs can be summarized for now",
     },
     ago: (min: number) =>
@@ -200,9 +357,8 @@ export const en: Dictionary = {
   home: {
     steps: [
       { label: "Create a course", hint: "A home for each class you’re taking" },
-      { label: "Add a topic", hint: "A unit or an exam" },
-      { label: "Upload your first PDF", hint: "Notes, papers or lecture slides" },
-      { label: "Read your first summary", hint: "Big idea and review" },
+      { label: "Add your sources", hint: "Syllabus, notes, problem sets and links" },
+      { label: "Organize it with AI", hint: "Modules, exercises and dates" },
     ],
     lastSummary: "Your latest summary",
     firstSummaryEyebrow: "Your first summary",
@@ -216,7 +372,7 @@ export const en: Dictionary = {
     keepReading: "Keep reading",
     reviewQuestions: (n: number) => plural(n, "review question", "review questions"),
     gettingStarted: "Getting started",
-    gettingStartedHint: "Four steps to get going",
+    gettingStartedHint: "Three steps to get going",
     progressLabel: "Getting started progress",
     done: "Done: ",
     pending: "To do: ",
@@ -330,11 +486,11 @@ export const en: Dictionary = {
     steps: {
       "new-subject": {
         title: "Start with a course",
-        body: "Click this button and name a course you’re taking. Inside it, you’ll add topics and upload your PDFs.",
+        body: "Click this button and name a course you’re taking. Inside it, you add your notes and kora organizes it.",
       },
       "getting-started": {
         title: "Track your progress",
-        body: "This checklist walks you to your first AI summary, step by step. It checks itself off as you go.",
+        body: "This checklist walks you to your first course organized with AI, step by step. It checks itself off as you go.",
       },
       "user-menu": {
         title: "Your account",
@@ -343,7 +499,7 @@ export const en: Dictionary = {
     },
     welcome: (name?: string) => (name ? `Welcome to kora, ${name}` : "Welcome to kora"),
     intro: (steps: number) =>
-      `In ${plural(steps, "quick step", "quick steps")}, we’ll show you how to organize your courses and get AI summaries of your PDFs. It takes less than a minute.`,
+      `In ${plural(steps, "quick step", "quick steps")}, we’ll show you how to set up your courses and let AI organize them into modules, exercises and dates. It takes less than a minute.`,
     notNow: "Not now",
     start: "Start the tour",
     stepOf: (step: number, total: number) => `Step ${step} of ${total}`,

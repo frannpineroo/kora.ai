@@ -7,6 +7,7 @@ import { ShelfIllustration, UploadIllustration } from "@/components/illustration
 import { NewSubjectButton, NewSubjectTile } from "@/components/new-subject";
 import { SubjectCard } from "@/components/subject-card";
 import type { SummaryContent } from "@/components/summary-view";
+import { isModuleContent } from "@/lib/study";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { ArrowRightIcon, CheckIcon, ChatIcon, FolderIcon, SparkIcon } from "@/components/ui/icons";
@@ -38,7 +39,7 @@ async function HomeContent() {
       .order("created_at", { ascending: true }),
     supabase
       .from("ai_outputs")
-      .select("id, content, material_id, topic_id, materials(title), topics(title), subjects(id, name, color)")
+      .select("id, content, material_id, topic_id, materials(title, topic_id), topics(title), subjects(id, name, color)")
       .eq("owner_id", user.id)
       .eq("kind", "summary")
       .eq("status", "ready")
@@ -56,11 +57,22 @@ async function HomeContent() {
 
   const list = subjects ?? [];
   const firstName = user.name?.split(/\s+/)[0];
-  const topicTotal = list.reduce((n, s) => n + (s.topics[0]?.count ?? 0), 0);
-  const done = [list.length > 0, topicTotal > 0, (materialCount ?? 0) > 0, (readyCount ?? 0) > 0];
+  const done = [list.length > 0, (materialCount ?? 0) > 0, (readyCount ?? 0) > 0];
   const steps = t.home.steps.map((s, i) => ({ ...s, done: done[i] }));
   const doneCount = steps.filter((s) => s.done).length;
-  const summary = latest?.content as SummaryContent | undefined;
+  const raw = latest?.content;
+  const legacy = (raw as SummaryContent | undefined)?.summary;
+  const continueWith = !latest
+    ? null
+    : isModuleContent(raw)
+      ? { title: latest.topics?.title ?? t.home.lastSummary, idea: raw.module.idea_central, questions: raw.module.preguntas.length }
+      : legacy
+        ? {
+            title: legacy.titulo || latest.materials?.title || t.home.lastSummary,
+            idea: legacy.idea_central,
+            questions: legacy.preguntas_repaso.length,
+          }
+        : null;
 
   return (
     <main className={MAIN}>
@@ -72,15 +84,14 @@ async function HomeContent() {
       </header>
 
       <div className={`grid gap-6 ${doneCount < steps.length ? "xl:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
-        {latest && summary?.summary ? (
+        {latest && continueWith ? (
           <ContinueCard
-            topicId={latest.topic_id}
-            materialId={latest.material_id}
-            title={summary.summary.titulo || latest.materials?.title || t.home.lastSummary}
-            idea={summary.summary.idea_central}
-            questions={summary.summary.preguntas_repaso.length}
+            topicId={latest.topic_id ?? latest.materials?.topic_id ?? null}
+            title={continueWith.title}
+            idea={continueWith.idea}
+            questions={continueWith.questions}
             subject={latest.subjects}
-            topicTitle={latest.topics?.title}
+            topicTitle={isModuleContent(raw) ? undefined : latest.topics?.title}
             t={t}
           />
         ) : (
@@ -147,7 +158,6 @@ async function HomeContent() {
 
 function ContinueCard({
   topicId,
-  materialId,
   title,
   idea,
   questions,
@@ -156,7 +166,6 @@ function ContinueCard({
   t,
 }: {
   topicId: string | null;
-  materialId: string | null;
   title: string;
   idea: string;
   questions: number;
@@ -165,7 +174,7 @@ function ContinueCard({
   t: Dictionary;
 }) {
   const color = subject ? subjectColor(subject.id, subject.color) : "celeste";
-  const href = topicId ? `/temas/${topicId}${materialId ? `?pdf=${materialId}` : ""}` : "/materias";
+  const href = topicId ? `/temas/${topicId}` : subject ? `/materias/${subject.id}` : "/materias";
   return (
     <section
       data-subject={color}
@@ -206,7 +215,7 @@ function ContinueCard({
         </ButtonLink>
         {questions > 0 && topicId && (
           <ButtonLink
-            href={`/temas/${topicId}?${materialId ? `pdf=${materialId}&` : ""}vista=preguntas`}
+            href={`/temas/${topicId}?vista=preguntas`}
             variant="secondary"
           >
             {t.home.reviewQuestions(questions)}

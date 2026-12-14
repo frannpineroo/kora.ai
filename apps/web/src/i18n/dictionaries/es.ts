@@ -38,6 +38,16 @@ export const es = {
     topics: (n: number) => plural(n, "tema", "temas"),
     pdfs: (n: number) => plural(n, "PDF", "PDFs"),
     pages: (n: number) => plural(n, "página", "páginas"),
+    modules: (n: number) => plural(n, "módulo", "módulos"),
+    exercises: (n: number) => plural(n, "ejercicio", "ejercicios"),
+    sources: (n: number) => plural(n, "fuente", "fuentes"),
+    terms: (n: number) => plural(n, "término", "términos"),
+    questions: (n: number) => plural(n, "pregunta", "preguntas"),
+  },
+
+  study: {
+    /** "17–54" → "págs. 17–54"; "48" → "pág. 48". */
+    pages: (range: string) => (/[–,]/.test(range) ? `págs. ${range}` : `pág. ${range}`),
   },
 
   accountTypes: {
@@ -74,20 +84,20 @@ export const es = {
     label: "Nombre de la materia",
     placeholder: "Ej.: Análisis Matemático I",
     title: "Nueva materia",
-    description: "Después vas a poder armar temas adentro y subir tus PDFs.",
+    description: "Después sumás tus apuntes, guías y enlaces, y kora la organiza en módulos.",
     trigger: "Nueva materia",
     submit: "Crear materia",
-    tileHint: "Cada una con su color, sus temas y sus apuntes",
+    tileHint: "Cada una con su color, sus módulos y sus fuentes",
     createFirst: "Crear mi primera materia",
   },
 
   subjects: {
     title: "Mis materias",
-    subtitle: "Cada materia tiene sus temas, y cada tema tus PDFs y resúmenes.",
+    subtitle: "Sumá las fuentes de cada materia y kora las organiza en módulos, ejercicios y fechas.",
     loadError: "No se pudieron cargar tus materias",
     loadErrorBody: "Revisá tu conexión y recargá la página.",
     emptyTitle: "Todavía no tenés materias",
-    emptyBody: "Creá la primera, por ejemplo “Análisis Matemático I”. Adentro vas a poder armar temas y subir tus apuntes.",
+    emptyBody: "Creá la primera, por ejemplo “Análisis Matemático I”. Adentro sumás tus apuntes y kora arma los módulos.",
   },
 
   subject: {
@@ -96,8 +106,8 @@ export const es = {
     renameTitle: "Renombrar materia",
     delete: "Borrar materia",
     nameLabel: "Nombre",
-    deleteWarning: (topics: number) =>
-      `Se borran la materia, ${topics === 1 ? "su tema" : `sus ${topics} temas`} y todos sus PDFs y resúmenes. No se puede deshacer.`,
+    deleteWarning: (modules: number, sources: number) =>
+      `Se borran la materia, ${modules === 1 ? "su módulo" : `sus ${modules} módulos`}, ${sources === 1 ? "su fuente" : `sus ${sources} fuentes`} y todo lo que armó kora. No se puede deshacer.`,
     topicsHeading: "Temas",
     newTopic: "Nuevo tema",
     topicLabel: "Nombre del tema",
@@ -116,6 +126,154 @@ export const es = {
     delete: "Borrar tema",
     deleteWarning: (pdfs: number) =>
       `Se borran el tema, ${pdfs === 1 ? "su PDF" : `sus ${pdfs} PDFs`} y sus resúmenes. No se puede deshacer.`,
+  },
+
+  workspace: {
+    tabsLabel: "Secciones de la materia",
+    tabs: { modulos: "Módulos", ejercicios: "Ejercicios", fechas: "Fechas y enlaces", fuentes: "Fuentes" },
+    addSources: "Agregar fuentes",
+    nextDate: (title: string, days: number) =>
+      `próxima fecha: ${title}, ${days === 0 ? "hoy" : days === 1 ? "mañana" : `en ${days} días`}`,
+  },
+
+  sources: {
+    stepsLabel: "Pasos para armar la materia",
+    steps: ["Sumá tus fuentes", "kora organiza", "Tu espacio de estudio"],
+    onboardingTitle: "Traé todo lo de ",
+    onboardingBody:
+      "Programa, apuntes, guías de ejercicios, el cronograma, el link del campus. Cuanto más sumes, mejor arma kora tus módulos.",
+    dropTitle: "Arrastrá archivos acá",
+    dropActive: "Soltalos para sumarlos",
+    dropHint: "PDF o Word (.docx) · hasta 50 MB cada uno",
+    choose: "Elegir archivos",
+    uploading: (name: string) => `Subiendo ${name}…`,
+    unsupported: (name: string) =>
+      `“${name}” no se puede sumar todavía: por ahora van PDF y Word (.docx). Un PowerPoint se puede guardar como PDF.`,
+    tooBig: (name: string) => `“${name}” supera los 50 MB.`,
+    uploadFailed: (name: string, msg: string) => `No se pudo subir “${name}”${msg ? `: ${msg}` : "."}`,
+    linkTitle: "Pegá un enlace",
+    linkHint: "Una página del campus, un video de YouTube o un documento de Drive. Por ahora kora los guarda y los muestra; todavía no lee su contenido.",
+    linkLabel: "Enlace",
+    linkAdd: "Sumar",
+    linkInvalid: "Pegá un enlace completo, por ejemplo https://campus.universidad.edu",
+    linkFailed: (msg: string) => `No se pudo guardar el enlace: ${msg}`,
+    promise: {
+      modules: { title: "Módulos", body: "Las unidades de la materia, cada una con su resumen, glosario y preguntas." },
+      exercises: { title: "Ejercicios", body: "Todos los ejercicios de tus fuentes, ordenados por módulo, para ir tachando." },
+      dates: { title: "Fechas y enlaces", body: "Parciales, entregas y los links que aparecen en tus PDFs, todo junto." },
+    },
+    footerNote: "Podés sumar más fuentes cuando quieras y volver a organizar.",
+    footerNeedsFile: "Sumá al menos un PDF o un Word para que kora pueda organizar la materia.",
+    organize: "Organizar mi materia",
+    organizeTitle: "Cuando tengas todo, organizá la materia",
+    organizedTitle: "Tu materia ya está organizada",
+    newSinceTitle: (n: number) => (n === 1 ? "Sumaste 1 fuente nueva" : `Sumaste ${n} fuentes nuevas`),
+    reorganize: "Volver a organizar",
+    reorganizeHint: "kora vuelve a leer todas las fuentes y rearma módulos, ejercicios y fechas.",
+    reorganizeTitle: "¿Volver a organizar la materia?",
+    reorganizeBody:
+      "kora arma de nuevo los módulos, ejercicios, fechas y enlaces con todas tus fuentes. Los temas que creaste a mano no se tocan y los ejercicios que ya hiciste siguen marcados.",
+    manageHint: "Al sumar o quitar fuentes, volvé a organizar para que kora las tenga en cuenta.",
+    noneYet: "Todavía no sumaste fuentes.",
+    kindLink: "Enlace",
+    kindVideo: "Video",
+    statusPending: "Se lee al organizar",
+    statusReady: "Leída",
+    statusFailed: "No se pudo leer",
+    usedIn: (n: number) => (n === 1 ? "Usada en 1 lugar" : `Usada en ${n} lugares`),
+    open: "Abrir",
+    remove: "Quitar fuente",
+    removeConfirm: "Sí, quitar",
+    removeWarning: "Se borra el archivo de la materia. Lo que ya armó kora queda igual hasta que vuelvas a organizar.",
+  },
+
+  organize: {
+    queuedTitle: "Tu materia está en la fila para organizarse",
+    workingTitle: "kora está leyendo tus fuentes y armando la materia",
+    working: (ago: string) =>
+      `Empezó ${ago}. Suele tardar entre 1 y 4 minutos según cuántas páginas sumaste; podés seguir navegando.`,
+    attemptFailed: (attempt: number, max: number, reason: string) =>
+      `El intento ${attempt} de ${max} no salió (${reason.toLowerCase().replace(/\.$/, "")}). Tus fuentes están guardadas y se reintenta solo`,
+    failedTitle: "No se pudo organizar la materia",
+    failedBody: (reason: string) => `${reason.replace(/\.$/, "")}. Tus fuentes quedaron guardadas.`,
+    ready: (modules: number, exercises: number, dates: number) =>
+      `Listo: ${plural(modules, "módulo", "módulos")}, ${plural(exercises, "ejercicio", "ejercicios")} y ${plural(dates, "fecha", "fechas")}.`,
+    skippedTitle: "Algunas fuentes no se pudieron leer",
+    newSources: (n: number) =>
+      n === 1 ? "Sumaste 1 fuente después de organizar." : `Sumaste ${n} fuentes después de organizar.`,
+    reorganizeLink: "Volver a organizar",
+  },
+
+  modules: {
+    emptyTitle: "Todavía no hay módulos",
+    emptyBody: "Sumá tus fuentes y tocá “Organizar mi materia”: kora arma los módulos, los ejercicios y las fechas.",
+    emptyAction: "Ir a Fuentes",
+    ownTopics: "Tus temas",
+    ownTopicsHint: "Temas que armás vos, aparte de los módulos.",
+    organizeHint: "También podés sumar fuentes y dejar que kora arme los módulos.",
+    noSummaryYet: "Sin resumen todavía",
+    progressTitle: "Ejercicios hechos",
+    progress: (done: number, total: number) => `${done}/${total}`,
+  },
+
+  exercises: {
+    emptyTitle: "Todavía no hay ejercicios",
+    emptyBody: "Cuando kora organice la materia, acá van a estar todos los ejercicios de tus fuentes.",
+    emptyModule: "Este módulo no tiene ejercicios en tus fuentes.",
+    filterLabel: "Filtrar ejercicios",
+    filterAll: "Todos",
+    filterPending: (n: number) => `Pendientes · ${n}`,
+    filterDone: (n: number) => `Hechos · ${n}`,
+    summary: (done: number, total: number) => `${done} de ${total} hechos`,
+    noneInFilter: "No hay ejercicios con este filtro.",
+    otherGroup: "Otros ejercicios",
+    progress: (done: number, total: number) => `${done} de ${total}`,
+    number: (n: number) => `Ej. ${n}`,
+    markDone: (n: number) => `Ejercicio ${n} hecho`,
+    difficulty: (n: number) => ["", "Fácil", "Dificultad media", "Difícil"][n] ?? "",
+    showHint: "Pedir pista",
+    hideHint: "Ocultar pista",
+    saveFailed: "No se pudo guardar. Revisá tu conexión y probá de nuevo.",
+  },
+
+  dates: {
+    datesTitle: "Fechas importantes",
+    linksTitle: "Enlaces",
+    factsTitle: "Sobre la materia",
+    noDates: "kora no encontró fechas en tus fuentes. Si tenés el cronograma, sumalo.",
+    noExactDate: "Sin fecha exacta",
+    addedByYou: "Lo sumaste vos",
+    inDays: (n: number) => (n === 0 ? "hoy" : n === 1 ? "mañana" : `en ${n} días`),
+    emptyTitle: "Todavía no hay fechas ni enlaces",
+    emptyBody: "Cuando kora organice la materia, acá van las fechas de parciales y entregas, y los links de tus fuentes.",
+  },
+
+  module: {
+    eyebrow: (n: number) => `Módulo ${n}`,
+    renameTitle: "Renombrar módulo",
+    delete: "Borrar módulo",
+    deleteWarning: "Se borran el módulo, su resumen y sus ejercicios. Tus fuentes quedan. Si volvés a organizar, kora lo puede armar de nuevo.",
+    madeFrom: (list: string) => `Armado con ${list}`,
+    tabsLabel: "Partes del módulo",
+    tabs: { resumen: "Resumen", glosario: "Glosario", preguntas: "Preguntas", ejercicios: "Ejercicios", fuentes: "Fuentes" },
+    pickPdf: "Elegir PDF",
+    emptyTitle: "Este tema todavía no tiene resumen",
+    emptyBody: "Sumá las fuentes a la materia y organizala: kora arma el resumen, el glosario y las preguntas de cada módulo.",
+    emptyAction: "Ir a Fuentes",
+    bySection: "Por sección",
+    openAtPage: "Abrir en esa página",
+    showAnswer: "Ver respuesta",
+    hideAnswer: "Ocultar",
+    noSourcesTitle: "Este módulo no tiene fuentes",
+    noSourcesBody: "Las fuentes se suman a la materia.",
+    noSourcesLink: "Ir a Fuentes",
+    pageOf: (page: number, total: number) => `Página ${page} de ${total}`,
+    openFull: "Abrir completo",
+    openLink: "Abrir enlace",
+    viewerFailed: "No se pudo abrir el archivo. Probá recargar la página.",
+    docxHint: "Los documentos de Word no se pueden ver acá: descargalo para abrirlo.",
+    linkHint: "Es un enlace: se abre en otra pestaña.",
+    download: "Descargar",
   },
 
   materials: {
@@ -173,7 +331,7 @@ export const es = {
       quota: "Se alcanzó el límite del plan gratis de IA",
       unreadable: "No se pudo leer el PDF. ¿Está dañado o protegido con contraseña?",
       tooManyPages: (pages: number, max: number) => `El PDF tiene ${pages} páginas; el máximo es ${max}`,
-      empty: "El documento no tiene texto para resumir",
+      empty: "El documento no tiene texto para leer",
       onlyPdf: "Por ahora solo se pueden resumir PDFs",
     },
     ago: (min: number) =>
@@ -199,9 +357,8 @@ export const es = {
   home: {
     steps: [
       { label: "Crear una materia", hint: "El lugar de cada cursada" },
-      { label: "Armar un tema", hint: "Una unidad o un parcial" },
-      { label: "Subir tu primer PDF", hint: "Apuntes, papers o filminas" },
-      { label: "Leer tu primer resumen", hint: "Idea central y repaso" },
+      { label: "Sumar tus fuentes", hint: "Programa, apuntes, guías y enlaces" },
+      { label: "Organizarla con IA", hint: "Módulos, ejercicios y fechas" },
     ],
     lastSummary: "Tu último resumen",
     firstSummaryEyebrow: "Tu primer resumen",
@@ -215,7 +372,7 @@ export const es = {
     keepReading: "Seguir leyendo",
     reviewQuestions: (n: number) => plural(n, "pregunta de repaso", "preguntas de repaso"),
     gettingStarted: "Primeros pasos",
-    gettingStartedHint: "Cuatro pasos para arrancar",
+    gettingStartedHint: "Tres pasos para arrancar",
     progressLabel: "Avance de primeros pasos",
     done: "Hecho: ",
     pending: "Pendiente: ",
@@ -330,11 +487,11 @@ export const es = {
     steps: {
       "new-subject": {
         title: "Empezá por una materia",
-        body: "Tocá este botón y ponele el nombre de una materia que estés cursando. Adentro vas a armar temas y subir tus PDFs.",
+        body: "Tocá este botón y ponele el nombre de una materia que estés cursando. Adentro sumás tus apuntes y kora la organiza.",
       },
       "getting-started": {
         title: "Seguí tu avance",
-        body: "Esta lista te lleva paso a paso hasta tu primer resumen con IA. Se va tildando sola a medida que avanzás.",
+        body: "Esta lista te lleva paso a paso hasta tu primera materia organizada con IA. Se va tildando sola a medida que avanzás.",
       },
       "user-menu": {
         title: "Tu cuenta",
@@ -343,7 +500,7 @@ export const es = {
     },
     welcome: (name?: string) => (name ? `Te damos la bienvenida a kora, ${name}` : "Te damos la bienvenida a kora"),
     intro: (steps: number) =>
-      `Te mostramos en ${plural(steps, "paso", "pasos")} cómo organizar tus materias y sacar resúmenes de tus PDFs con IA. Dura menos de un minuto.`,
+      `Te mostramos en ${plural(steps, "paso", "pasos")} cómo armar tus materias y dejar que la IA las organice en módulos, ejercicios y fechas. Dura menos de un minuto.`,
     notNow: "Ahora no",
     start: "Empezar el tour",
     stepOf: (step: number, total: number) => `Paso ${step} de ${total}`,

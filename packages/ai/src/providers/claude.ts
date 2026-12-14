@@ -2,7 +2,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { estimateCostUsd } from "../pricing";
 import { SummarySchema } from "../summary-schema";
-import { SummaryError, type PromptPart, type SummaryProvider } from "./types";
+import type { z } from "zod";
+import { SummaryError, type GenerateOptions, type PromptPart, type SummaryProvider } from "./types";
 
 export const DEFAULT_CLAUDE_MODEL = "claude-opus-5-5";
 
@@ -12,7 +13,8 @@ export function claudeProvider(opts: { client?: Anthropic; model?: string } = {}
   return {
     name: "claude",
     model,
-    async generate(parts: PromptPart[], system: string) {
+    async generate<T>(parts: PromptPart[], system: string, gen: GenerateOptions<T> = {}) {
+      const schema = (gen.schema ?? SummarySchema) as z.ZodType<T>;
       const client = opts.client ?? new Anthropic();
       const content: Anthropic.Beta.Messages.BetaContentBlockParam[] = parts.map((p) =>
         p.type === "text"
@@ -25,12 +27,13 @@ export function claudeProvider(opts: { client?: Anthropic; model?: string } = {}
 
       const response = await client.beta.messages.parse({
         model,
-        max_tokens: 16000,
+        // Sin streaming, la API pide no pasar de ~21.000 tokens de salida.
+        max_tokens: Math.min(gen.maxOutputTokens ?? 16000, 21000),
         // Si el clasificador de seguridad rechaza el pedido, la API reintenta con otro modelo.
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
         system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-        output_config: { effort: "low", format: zodOutputFormat(SummarySchema) },
+        output_config: { effort: "low", format: zodOutputFormat(schema as never) },
         messages: [{ role: "user", content }],
       });
 
@@ -44,7 +47,7 @@ export function claudeProvider(opts: { client?: Anthropic; model?: string } = {}
         throw new SummaryError("La respuesta del modelo no tuvo el formato esperado.", "invalid_output");
       }
       return {
-        summary: response.parsed_output,
+        summary: response.parsed_output as T,
         model: response.model,
         usage: response.usage,
         costUsd: estimateCostUsd(response.model, response.usage),
