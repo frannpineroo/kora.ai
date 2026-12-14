@@ -2,7 +2,7 @@ import { FinishReason, GoogleGenAI, ThinkingLevel, type Part } from "@google/gen
 import { z } from "zod";
 import { estimateCostUsd } from "../pricing";
 import { SummarySchema } from "../summary-schema";
-import { SummaryError, type PromptPart, type SummaryProvider } from "./types";
+import { SummaryError, type GenerateOptions, type PromptPart, type SummaryProvider } from "./types";
 
 /** Modelo Flash estable con plan gratuito en Google AI Studio (ai.google.dev/gemini-api/docs/pricing, 14/12/2026). */
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash";
@@ -23,7 +23,16 @@ export function isOverloadError(e: unknown): boolean {
 }
 
 // Sin "$schema": Gemini acepta un subconjunto de JSON Schema.
-const { $schema: _ignored, ...responseJsonSchema } = z.toJSONSchema(SummarySchema);
+const jsonSchemas = new WeakMap<z.ZodType, object>();
+function jsonSchemaFor(schema: z.ZodType): object {
+  let cached = jsonSchemas.get(schema);
+  if (!cached) {
+    const { $schema: _ignored, ...rest } = z.toJSONSchema(schema);
+    cached = rest;
+    jsonSchemas.set(schema, cached);
+  }
+  return cached;
+}
 
 /**
  * Gemini (Google AI Studio). Necesita GEMINI_API_KEY.
@@ -38,11 +47,11 @@ export function geminiProvider(
   return {
     name: "gemini",
     model,
-    async generate(parts: PromptPart[], system: string) {
+    async generate<T>(parts: PromptPart[], system: string, gen: GenerateOptions<T> = {}) {
       let lastError: unknown;
       for (const [i, m] of models.entries()) {
         try {
-          return await generateWith(m, parts, system);
+          return await generateWith(m, parts, system, gen);
         } catch (e) {
           if (!isOverloadError(e) || i === models.length - 1) throw e;
           lastError = e;
@@ -53,7 +62,8 @@ export function geminiProvider(
     },
   };
 
-  async function generateWith(model: string, parts: PromptPart[], system: string) {
+  async function generateWith<T>(model: string, parts: PromptPart[], system: string, gen: GenerateOptions<T>) {
+    const schema = (gen.schema ?? SummarySchema) as z.ZodType<T>;
     // El plan gratis devuelve 503/429 seguido en picos de demanda: reintentar unas veces antes de fallar.
     const ai =
       opts.client ??
@@ -74,8 +84,8 @@ export function geminiProvider(
       config: {
         systemInstruction: system,
         responseMimeType: "application/json",
-        responseJsonSchema,
-        maxOutputTokens: 16000,
+        responseJsonSchema: jsonSchemaFor(schema),
+        maxOutputTokens: gen.maxOutputTokens ?? 16000,
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
       },
     });
@@ -88,9 +98,9 @@ export function geminiProvider(
       throw new SummaryError("El resumen quedó cortado. Probá con un documento más corto.", "max_tokens");
     }
 
-    let summary;
+    let summary: T;
     try {
-      summary = SummarySchema.parse(JSON.parse(response.text ?? ""));
+      summary = schema.parse(JSON.parse(response.text ?? ""));
     } catch {
       throw new SummaryError("La respuesta del modelo no tuvo el formato esperado.", "invalid_output");
     }

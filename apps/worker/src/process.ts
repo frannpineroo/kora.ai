@@ -4,13 +4,18 @@ import {
   extractPdf,
   sha256Hex,
   summarizePages,
+  organizeSubject,
   summarizePdfDocument,
   summaryPromptVersion,
   summaryToMarkdown,
   type SummaryLanguage,
   type SummaryProvider,
+  type PlanLink,
+  type PlanSource,
+  type StudyPlanResult,
   type SummaryResult,
 } from "@kora/ai";
+import { processStudyPlan } from "./study-plan";
 import type { Database, Json } from "@kora/supabase";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -24,12 +29,15 @@ export interface Summarizer {
   /** language: idioma pedido por el usuario; undefined = el mismo idioma del documento. */
   pages(pages: string[], title: string, language?: SummaryLanguage): Promise<SummaryResult>;
   scannedPdf(bytes: Uint8Array, title: string, language?: SummaryLanguage): Promise<SummaryResult>;
+  /** Organiza todas las fuentes de una materia (módulos, ejercicios, fechas). */
+  organize?(subject: string, sources: PlanSource[], links: PlanLink[], language?: SummaryLanguage): Promise<StudyPlanResult>;
 }
 
 export function providerSummarizer(provider: SummaryProvider): Summarizer {
   return {
     pages: (pages, title, language) => summarizePages(pages, { provider, title, language }),
     scannedPdf: (bytes, title, language) => summarizePdfDocument(bytes, { provider, title, language }),
+    organize: (subject, sources, links, language) => organizeSubject(subject, sources, links, { provider, language }),
   };
 }
 
@@ -40,7 +48,7 @@ const isLanguage = (v: unknown): v is SummaryLanguage => v === "en" || v === "es
  * summary: idioma forzado del resumen (undefined = el del documento).
  * labels: idioma de los encabezados del Markdown.
  */
-async function languageFor(db: AdminClient, ownerId: string): Promise<{ summary?: SummaryLanguage; labels: SummaryLanguage }> {
+export async function languageFor(db: AdminClient, ownerId: string): Promise<{ summary?: SummaryLanguage; labels: SummaryLanguage }> {
   const { data, error } = await db.from("profiles").select("locale, summary_language").eq("id", ownerId).maybeSingle();
   if (error) throw error;
   const summary = isLanguage(data?.summary_language) ? data.summary_language : undefined;
@@ -60,10 +68,11 @@ export interface Job {
 export async function processJob(db: AdminClient, job: Job, summarizer: Summarizer, model: string): Promise<void> {
   const { data: output, error: outErr } = await db
     .from("ai_outputs")
-    .select("id, material_id, owner_id, status")
+    .select("id, kind, subject_id, material_id, owner_id, status")
     .eq("id", job.ai_output_id)
     .single();
   if (outErr) throw outErr;
+  if (output.kind === "study_plan") return processStudyPlan(db, output, summarizer);
   if (!output.material_id) throw new PermanentError("El resumen no tiene un material asociado.");
   if (output.status === "ready") return;
 
@@ -185,15 +194,25 @@ async function findReusableSummary(db: AdminClient, sha256: string, model: strin
   return data[0] ?? null;
 }
 
-async function saveChunks(db: AdminClient, materialId: string, subjectId: string, pages: string[], totalPages: number) {
-  await check(db.from("materials").update({ status: "processing", error: null, page_count: totalPages }).eq("id", materialId));
+/** paged = false (Word): los bloques no son páginas, así que los fragmentos no citan página. */
+export async function saveChunks(
+  db: AdminClient,
+  materialId: string,
+  subjectId: string,
+  pages: string[],
+  totalPages: number,
+  paged = true,
+) {
+  await check(
+    db.from("materials").update({ status: "processing", error: null, page_count: paged ? totalPages : null }).eq("id", materialId),
+  );
   await check(db.from("material_chunks").delete().eq("material_id", materialId));
   const chunks = chunkPages(pages).map((c) => ({
     material_id: materialId,
     subject_id: subjectId,
     chunk_index: c.index,
     content: c.content,
-    page: c.page,
+    page: paged ? c.page : null,
     token_count: c.tokenCount,
   }));
   for (let i = 0; i < chunks.length; i += 500) {
@@ -227,11 +246,11 @@ async function copyChunks(db: AdminClient, fromMaterial: string | null, toMateri
   return true;
 }
 
-async function markMaterialFailed(db: AdminClient, materialId: string, message: string) {
+export async function markMaterialFailed(db: AdminClient, materialId: string, message: string) {
   await check(db.from("materials").update({ status: "failed", error: message }).eq("id", materialId));
 }
 
-async function check(q: PromiseLike<{ error: unknown }>) {
+export async function check(q: PromiseLike<{ error: unknown }>) {
   const { error } = await q;
   if (error) throw error;
 }

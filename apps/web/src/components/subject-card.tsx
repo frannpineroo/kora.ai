@@ -40,7 +40,7 @@ export function SubjectCard({
       <span className="flex flex-1 flex-col gap-2 px-5 pb-5 pt-[18px]">
         <span className="font-display text-xl leading-tight">{name}</span>
         <span className="mt-auto text-[13px] text-muted">
-          {t.count.topics(topics)} · {t.count.pdfs(materials)}
+          {t.count.modules(topics)} · {t.count.sources(materials)}
         </span>
       </span>
     </Link>

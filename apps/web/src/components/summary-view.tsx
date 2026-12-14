@@ -3,6 +3,7 @@
 import type { Summary } from "@kora/ai";
 import { useId, useState } from "react";
 import { useT } from "@/i18n/client";
+import { pageRanges } from "@/lib/study";
 
 /** Lo que el worker guarda en ai_outputs.content para un resumen. */
 export type SummaryContent = { markdown: string; summary: Summary; scanned?: boolean };
@@ -12,7 +13,8 @@ export type SummaryTab = "resumen" | "glosario" | "preguntas";
 /** Resumen en formato editorial: título en Fraunces, idea central destacada, puntos clave numerados. */
 export function SummaryView({ content, initialTab = "resumen" }: { content: SummaryContent; initialTab?: SummaryTab }) {
   const s = content.summary;
-  const t = useT().summary;
+  const dict = useT();
+  const t = dict.summary;
   const tabs: { key: SummaryTab; label: string; count?: number }[] = [
     { key: "resumen", label: t.summary },
     ...(s.glosario.length ? [{ key: "glosario" as const, label: t.glossary, count: s.glosario.length }] : []),
@@ -95,7 +97,7 @@ export function SummaryView({ content, initialTab = "resumen" }: { content: Summ
                 <h3 className="flex flex-wrap items-baseline gap-x-3 font-display text-[22px] leading-snug">
                   {sec.titulo}
                   {sec.paginas.length > 0 && (
-                    <span className="font-sans text-[13px] font-normal text-muted">{t.page} {sec.paginas.join(", ")}</span>
+                    <span className="font-sans text-[13px] font-normal text-muted">{dict.study.pages(pageRanges(sec.paginas))}</span>
                   )}
                 </h3>
                 <p className="whitespace-pre-line text-fg-soft">{sec.resumen}</p>

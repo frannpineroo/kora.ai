@@ -277,14 +277,14 @@ isOneToOne: false
                   ]
                 },"materials": {
                   Row: {
-                    "body": string | null,"created_at": string,"duration_seconds": number | null,"error": string | null,"external_url": string | null,"id": string,"kind": Database["public"]['Enums']["material_kind"],"mime_type": string | null,"page_count": number | null,"published_at": string | null,"sha256": string | null,"size_bytes": number | null,"status": Database["public"]['Enums']["processing_status"],"storage_path": string | null,"subject_id": string,"title": string,"topic_id": string,"updated_at": string,"uploaded_by": string
+                    "body": string | null,"created_at": string,"duration_seconds": number | null,"error": string | null,"external_url": string | null,"id": string,"kind": Database["public"]['Enums']["material_kind"],"mime_type": string | null,"page_count": number | null,"published_at": string | null,"sha256": string | null,"size_bytes": number | null,"status": Database["public"]['Enums']["processing_status"],"storage_path": string | null,"subject_id": string,"title": string,"topic_id": string | null,"updated_at": string,"uploaded_by": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string | null,"created_at"?: string,"duration_seconds"?: number | null,"error"?: string | null,"external_url"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["material_kind"],"mime_type"?: string | null,"page_count"?: number | null,"published_at"?: string | null,"sha256"?: string | null,"size_bytes"?: number | null,"status"?: Database["public"]['Enums']["processing_status"],"storage_path"?: string | null,"subject_id": string,"title": string,"topic_id": string,"updated_at"?: string,"uploaded_by"?: string
+                    "body"?: string | null,"created_at"?: string,"duration_seconds"?: number | null,"error"?: string | null,"external_url"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["material_kind"],"mime_type"?: string | null,"page_count"?: number | null,"published_at"?: string | null,"sha256"?: string | null,"size_bytes"?: number | null,"status"?: Database["public"]['Enums']["processing_status"],"storage_path"?: string | null,"subject_id": string,"title": string,"topic_id"?: string | null,"updated_at"?: string,"uploaded_by"?: string
                   }
                   Update: {
-                    "body"?: string | null,"created_at"?: string,"duration_seconds"?: number | null,"error"?: string | null,"external_url"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["material_kind"],"mime_type"?: string | null,"page_count"?: number | null,"published_at"?: string | null,"sha256"?: string | null,"size_bytes"?: number | null,"status"?: Database["public"]['Enums']["processing_status"],"storage_path"?: string | null,"subject_id"?: string,"title"?: string,"topic_id"?: string,"updated_at"?: string,"uploaded_by"?: string
+                    "body"?: string | null,"created_at"?: string,"duration_seconds"?: number | null,"error"?: string | null,"external_url"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["material_kind"],"mime_type"?: string | null,"page_count"?: number | null,"published_at"?: string | null,"sha256"?: string | null,"size_bytes"?: number | null,"status"?: Database["public"]['Enums']["processing_status"],"storage_path"?: string | null,"subject_id"?: string,"title"?: string,"topic_id"?: string | null,"updated_at"?: string,"uploaded_by"?: string
                   }
                   Relationships: [
                     {
@@ -347,6 +347,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"subject_items": {
+                  Row: {
+                    "body": string | null,"created_at": string,"difficulty": number | null,"done_at": string | null,"due_on": string | null,"id": string,"kind": Database["public"]['Enums']["subject_item_kind"],"origin": string,"position": number,"refs": NonNullable<Json>,"subject_id": string,"title": string,"topic_id": string | null,"updated_at": string,"url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string | null,"created_at"?: string,"difficulty"?: number | null,"done_at"?: string | null,"due_on"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["subject_item_kind"],"origin"?: string,"position"?: number,"refs"?: NonNullable<Json>,"subject_id": string,"title": string,"topic_id"?: string | null,"updated_at"?: string,"url"?: string | null
+                  }
+                  Update: {
+                    "body"?: string | null,"created_at"?: string,"difficulty"?: number | null,"done_at"?: string | null,"due_on"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["subject_item_kind"],"origin"?: string,"position"?: number,"refs"?: NonNullable<Json>,"subject_id"?: string,"title"?: string,"topic_id"?: string | null,"updated_at"?: string,"url"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "subject_items_subject_id_fkey"
+      columns: ["subject_id"]
+isOneToOne: false
+      referencedRelation: "subjects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "subject_items_topic_id_fkey"
+      columns: ["topic_id"]
+isOneToOne: false
+      referencedRelation: "topics"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"subjects": {
                   Row: {
                     "classroom_id": string | null,"color": string | null,"created_at": string,"created_by": string,"id": string,"name": string,"owner_id": string | null,"position": number,"updated_at": string
@@ -381,14 +407,14 @@ isOneToOne: false
                   ]
                 },"topics": {
                   Row: {
-                    "created_at": string,"id": string,"parent_topic_id": string | null,"position": number,"subject_id": string,"title": string,"updated_at": string
+                    "created_at": string,"description": string | null,"id": string,"origin": string,"parent_topic_id": string | null,"position": number,"refs": NonNullable<Json>,"subject_id": string,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"parent_topic_id"?: string | null,"position"?: number,"subject_id": string,"title": string,"updated_at"?: string
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"origin"?: string,"parent_topic_id"?: string | null,"position"?: number,"refs"?: NonNullable<Json>,"subject_id": string,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"parent_topic_id"?: string | null,"position"?: number,"subject_id"?: string,"title"?: string,"updated_at"?: string
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"origin"?: string,"parent_topic_id"?: string | null,"position"?: number,"refs"?: NonNullable<Json>,"subject_id"?: string,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -433,6 +459,9 @@ isOneToOne: false
 "request_material_summary":
 { Args: { "p_material": string }; Returns: string
                            },
+"request_subject_organization":
+{ Args: { "p_subject": string }; Returns: string
+                           },
 "retry_material_summary":
 { Args: { "p_output": string }; Returns: undefined
                            },
@@ -451,7 +480,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_type": "student"|"teacher"|"self_learner"|"institution_staff","ai_output_kind": "summary"|"key_points"|"flashcards"|"quiz","classroom_role": "teacher"|"assistant"|"student","classroom_visibility": "private"|"institution"|"public","conversation_kind": "direct"|"classroom"|"ai_tutor","institution_role": "owner"|"admin"|"teacher"|"student","material_kind": "pdf"|"document"|"slides"|"video_file"|"video_url"|"link"|"note","message_role": "user"|"assistant"|"system","processing_status": "pending"|"processing"|"ready"|"failed"
+            "account_type": "student"|"teacher"|"self_learner"|"institution_staff","ai_output_kind": "summary"|"key_points"|"flashcards"|"quiz"|"study_plan","classroom_role": "teacher"|"assistant"|"student","classroom_visibility": "private"|"institution"|"public","conversation_kind": "direct"|"classroom"|"ai_tutor","institution_role": "owner"|"admin"|"teacher"|"student","material_kind": "pdf"|"document"|"slides"|"video_file"|"video_url"|"link"|"note","message_role": "user"|"assistant"|"system","processing_status": "pending"|"processing"|"ready"|"failed","subject_item_kind": "exercise"|"date"|"link"|"fact"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -571,7 +600,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_type": ["student", "teacher", "self_learner", "institution_staff"],"ai_output_kind": ["summary", "key_points", "flashcards", "quiz"],"classroom_role": ["teacher", "assistant", "student"],"classroom_visibility": ["private", "institution", "public"],"conversation_kind": ["direct", "classroom", "ai_tutor"],"institution_role": ["owner", "admin", "teacher", "student"],"material_kind": ["pdf", "document", "slides", "video_file", "video_url", "link", "note"],"message_role": ["user", "assistant", "system"],"processing_status": ["pending", "processing", "ready", "failed"]
+            "account_type": ["student", "teacher", "self_learner", "institution_staff"],"ai_output_kind": ["summary", "key_points", "flashcards", "quiz", "study_plan"],"classroom_role": ["teacher", "assistant", "student"],"classroom_visibility": ["private", "institution", "public"],"conversation_kind": ["direct", "classroom", "ai_tutor"],"institution_role": ["owner", "admin", "teacher", "student"],"material_kind": ["pdf", "document", "slides", "video_file", "video_url", "link", "note"],"message_role": ["user", "assistant", "system"],"processing_status": ["pending", "processing", "ready", "failed"],"subject_item_kind": ["exercise", "date", "link", "fact"]
           }
         }
 } as const
