@@ -1,7 +1,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
 import { estimateCostUsd } from "../src/pricing";
-import { SummaryError, summarizePages, summaryToMarkdown, type Summary } from "../src/summary";
+import { claudeProvider, SummaryError } from "../src/providers";
+import { summarizePages, summaryToMarkdown, type Summary } from "../src/summary";
 
 const summary: Summary = {
   titulo: "La célula",
@@ -20,13 +21,14 @@ function fakeClient(overrides: Partial<{ stop_reason: string; parsed_output: Sum
     usage: { input_tokens: 31_000, output_tokens: 3_000, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
     ...overrides,
   }));
-  return { client: { beta: { messages: { parse } } } as unknown as Anthropic, parse };
+  const client = { beta: { messages: { parse } } } as unknown as Anthropic;
+  return { client: claudeProvider({ client }), parse };
 }
 
-describe("summarizePages", () => {
+describe("summarizePages con Claude", () => {
   it("hace una sola llamada para documentos cortos y calcula el costo", async () => {
     const { client, parse } = fakeClient();
-    const result = await summarizePages(["texto de la página uno", "texto de la página dos"], { client, title: "Bio" });
+    const result = await summarizePages(["texto de la página uno", "texto de la página dos"], { provider: client, title: "Bio" });
 
     expect(parse).toHaveBeenCalledTimes(1);
     const params = parse.mock.calls[0]![0] as Record<string, any>;
@@ -44,7 +46,7 @@ describe("summarizePages", () => {
   it("resume por partes un documento largo y después une", async () => {
     const { client, parse } = fakeClient();
     const page = "x".repeat(3500 * 50); // ~50.000 tokens por página
-    await summarizePages([page, page, page, page], { client });
+    await summarizePages([page, page, page, page], { provider: client });
     // 4 páginas de 50k en partes de 60k = 4 partes + 1 llamada final
     expect(parse).toHaveBeenCalledTimes(5);
     const last = parse.mock.calls[4]![0] as Record<string, any>;
@@ -53,12 +55,12 @@ describe("summarizePages", () => {
 
   it("falla con un error claro si el documento no tiene texto", async () => {
     const { client } = fakeClient();
-    await expect(summarizePages(["", " "], { client })).rejects.toBeInstanceOf(SummaryError);
+    await expect(summarizePages(["", " "], { provider: client })).rejects.toBeInstanceOf(SummaryError);
   });
 
   it("falla si el modelo rechaza el pedido", async () => {
     const { client } = fakeClient({ stop_reason: "refusal", parsed_output: null });
-    await expect(summarizePages(["hola"], { client })).rejects.toMatchObject({ code: "refusal" });
+    await expect(summarizePages(["hola"], { provider: client })).rejects.toMatchObject({ code: "refusal" });
   });
 });
 

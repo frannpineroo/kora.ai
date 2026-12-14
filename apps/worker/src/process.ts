@@ -7,6 +7,7 @@ import {
   summarizePages,
   summarizePdfDocument,
   summaryToMarkdown,
+  type SummaryProvider,
   type SummaryResult,
 } from "@kora/ai";
 import type { Database, Json } from "@kora/supabase";
@@ -23,10 +24,12 @@ export interface Summarizer {
   scannedPdf(bytes: Uint8Array, title: string): Promise<SummaryResult>;
 }
 
-export const claudeSummarizer: Summarizer = {
-  pages: (pages, title) => summarizePages(pages, { title }),
-  scannedPdf: (bytes, title) => summarizePdfDocument(bytes, { title }),
-};
+export function providerSummarizer(provider: SummaryProvider): Summarizer {
+  return {
+    pages: (pages, title) => summarizePages(pages, { provider, title }),
+    scannedPdf: (bytes, title) => summarizePdfDocument(bytes, { provider, title }),
+  };
+}
 
 /** Error que no tiene sentido reintentar (archivo inválido, documento vacío, rechazo del modelo). */
 export class PermanentError extends Error {}
