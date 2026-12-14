@@ -2,7 +2,8 @@ import { missingApiKey, providerFromEnv } from "@kora/ai";
 import type { Database } from "@kora/supabase";
 import { createClient } from "@supabase/supabase-js";
 import { setTimeout as sleep } from "node:timers/promises";
-import { PermanentError, processJob, providerSummarizer, type AdminClient, type Job } from "./process";
+import { providerSummarizer, type AdminClient, type Job } from "./process";
+import { claimJob, drainQueue, runJob } from "./queue";
 
 const url = process.env.SUPABASE_URL;
 const secretKey = process.env.SUPABASE_SECRET_KEY;
@@ -40,40 +41,25 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
   });
 }
 
-async function claim(): Promise<Job | null> {
-  const { data, error } = await db.rpc("claim_ai_job");
-  if (error) throw error;
-  return data[0] ?? null;
-}
-
-async function runOne(job: Job) {
-  const started = Date.now();
-  try {
-    await processJob(db, job, summarizer, model);
-    await db.rpc("finish_ai_job", { p_job: job.job_id });
-    console.log(`Trabajo ${job.job_id} listo en ${((Date.now() - started) / 1000).toFixed(1)} s`);
-  } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
-    const retry = !(e instanceof PermanentError);
-    console.error(`Trabajo ${job.job_id} falló (intento ${job.attempts}${retry ? "" : ", sin reintento"}): ${message}`);
-    await db.rpc("finish_ai_job", { p_job: job.job_id, p_error: message, p_retry: retry });
-  }
-}
-
 async function loop(slot: number) {
+  if (once) {
+    // Vacía la cola y sale; si algo vuelve a la cola para reintentar, espera hasta 3 minutos.
+    try {
+      await drainQueue(db, summarizer, model, { deadline, pollMs, waitForRetriesMs: 3 * 60_000, shouldStop: () => stopping });
+    } catch (e) {
+      console.error(`[${slot}] No pude leer la cola:`, e);
+      process.exitCode = 1;
+    }
+    return;
+  }
   while (!stopping && Date.now() < deadline) {
     let job: Job | null = null;
     try {
-      job = await claim();
+      job = await claimJob(db);
     } catch (e) {
       console.error(`[${slot}] No pude leer la cola:`, e);
-      if (once) {
-        process.exitCode = 1;
-        return;
-      }
     }
-    if (job) await runOne(job);
-    else if (once) return;
+    if (job) await runJob(db, job, summarizer, model);
     else await sleep(pollMs);
   }
 }

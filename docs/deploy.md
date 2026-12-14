@@ -110,14 +110,27 @@ Para que los mails de registro y de login lleven a tu web y no a `localhost`:
 1. Entrá a https://github.com/frannpineroo/kora.ai/actions/workflows/worker.yml
 2. Tocá **Run workflow** → `main` → **Run workflow** para probarlo. Tiene que terminar en verde y decir *Cola vacía: listo.*
 
-Desde ahí corre solo cada 5 minutos: toma los PDFs pendientes, los resume con Gemini y sale. GitHub a veces demora las tareas programadas unos minutos, así que un resumen puede tardar entre 5 y 15 minutos en aparecer.
+Desde ahí corre solo cada 5 minutos (cuando GitHub lo larga: los programados pueden atrasarse o saltearse): toma los PDFs pendientes, los resume con Gemini y sale. GitHub a veces demora las tareas programadas unos minutos, así que un resumen puede tardar entre 5 y 15 minutos en aparecer.
+
+## Paso 8 bis (recomendado). Resúmenes al instante desde la web
+
+Con esto la web empieza a resumir apenas subís el PDF, sin esperar al worker programado (que queda de respaldo).
+
+1. En Vercel, entrá al proyecto → **Settings → Environment Variables**.
+2. Agregá `SUPABASE_SECRET_KEY` con la clave secreta de Supabase (**Project Settings → API Keys → Secret keys**, la misma que cargaste en GitHub).
+3. Agregá `GEMINI_API_KEY` con tu clave de Google AI Studio (la misma que cargaste en GitHub).
+4. Dejá tildados los tres entornos y tocá **Save**. Después, en **Deployments**, abrí el último, menú **⋯ → Redeploy**.
+
+Estas dos variables no empiezan con `NEXT_PUBLIC_`: quedan solo en el servidor y nunca llegan al navegador. Si faltan, la web sigue andando y los resúmenes los hace el worker de GitHub.
+
+Las funciones de la web corren en São Paulo (`apps/web/vercel.json`), al lado de la base de Supabase, para que las páginas carguen rápido.
 
 ## Paso 9. Probar de punta a punta
 
 1. Abrí la web y tocá **Crear cuenta**. Completá nombre, email y contraseña (8 caracteres o más).
 2. Supabase te manda un mail de confirmación. Abrí el link: te lleva a la web ya con la sesión iniciada.
 3. En **Mis materias** creá una materia, adentro un tema, y en el tema subí un PDF. Queda **En cola**.
-4. Cuando corre el worker (paso 8) pasa a **Resumiendo…** y después a **Listo**: tocá **Ver resumen**. No hace falta recargar la página.
+4. La tarjeta muestra en qué paso va: **Subido → En cola → Resumiendo → Listo**. Con el paso 8 bis arranca en segundos; si no, cuando pasa el worker (paso 8). Cuando está **Listo**, tocá **Ver resumen**. No hace falta recargar la página.
 
 El servicio de mails que trae Supabase gratis manda muy pocos mails por hora. Si estás probando con varias cuentas y no llegan, podés apagar la confirmación mientras tanto: **Authentication → Sign In / Providers → Email → Confirm email** (apagado) → **Save**. Con eso, al registrarte entrás directo sin mail. Volvé a prenderlo antes de abrirle la app a otra gente.
 

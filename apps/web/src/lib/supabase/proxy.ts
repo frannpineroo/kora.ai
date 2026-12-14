@@ -30,10 +30,11 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // No meter código entre createServerClient y getUser: puede cerrar sesiones al azar.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // No meter código entre createServerClient y getClaims: puede cerrar sesiones al azar.
+  // getClaims valida el token localmente (con las claves públicas del proyecto) y lo
+  // refresca si venció, sin un viaje a Supabase en cada navegación.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims ?? null;
 
   const { pathname, search } = request.nextUrl;
 

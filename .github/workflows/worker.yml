@@ -2,7 +2,8 @@ name: Worker de resúmenes
 
 # Corre el worker en GitHub Actions: cada 5 minutos vacía la cola de resúmenes y sale.
 # Las claves se cargan en Settings → Secrets and variables → Actions (ver docs/deploy.md).
-# GitHub solo corre los programados en la rama por defecto del repo (main) y puede demorarlos unos minutos.
+# GitHub solo corre los programados en la rama por defecto del repo (main) y puede demorarlos o saltearlos.
+# Es el respaldo: si la web tiene SUPABASE_SECRET_KEY y la clave de IA en Vercel, resume al instante.
 
 on:
   schedule:

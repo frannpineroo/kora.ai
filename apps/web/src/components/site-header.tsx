@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { APP_NAME } from "@kora/shared";
 import { signOut } from "@/app/auth-actions";
-import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth";
 
 export function SiteHeader() {
   return (
@@ -20,10 +20,7 @@ export function SiteHeader() {
 }
 
 async function UserNav() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user } = await getSessionUser();
 
   if (!user) {
     return (
@@ -36,7 +33,7 @@ async function UserNav() {
     );
   }
 
-  const name = (user.user_metadata?.full_name as string | undefined) || user.email;
+  const name = user.name || user.email;
   return (
     <nav className="flex items-center gap-4 text-sm">
       <Link href="/materias">Mis materias</Link>

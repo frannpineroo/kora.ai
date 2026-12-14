@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CreateForm } from "@/components/create-form";
 import { requireUser } from "@/lib/auth";
-import { createTopic } from "../actions";
+import { EditableHeader } from "@/components/editable-header";
+import { createTopic, deleteSubject, renameSubject } from "../actions";
 
 export default function SubjectPage({ params }: PageProps<"/materias/[subjectId]">) {
   return (
@@ -33,7 +34,14 @@ async function Subject({ params }: Pick<PageProps<"/materias/[subjectId]">, "par
         <Link href="/materias" className="text-sm text-zinc-500 hover:underline">
           ← Mis materias
         </Link>
-        <h1 className="text-3xl font-semibold tracking-tight">{subject.name}</h1>
+        <EditableHeader
+          id={subject.id}
+          field="name"
+          value={subject.name}
+          rename={renameSubject}
+          remove={deleteSubject}
+          deleteWarning={`Se borran la materia, sus ${subject.topics.length} temas y todos sus PDFs y resúmenes. No se puede deshacer.`}
+        />
       </header>
 
       <CreateForm
