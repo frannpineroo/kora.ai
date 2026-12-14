@@ -338,7 +338,12 @@ function MaterialCard({
 
       {s && s.status !== "ready" && (
         <div className="mt-3 flex flex-col gap-2">
-          {step >= 0 && <Steps current={step} />}
+          {step >= 0 && (
+            <Steps
+              current={step}
+              queuedLabel={info && info.attempts > 0 && info.job_status === "queued" ? "Reintentando" : "En cola"}
+            />
+          )}
           <StatusDetail summary={s} info={info} mode={mode} now={now} onKick={onKick} />
         </div>
       )}
@@ -369,14 +374,15 @@ function MaterialCard({
   );
 }
 
-function Steps({ current }: { current: number }) {
+function Steps({ current, queuedLabel }: { current: number; queuedLabel: string }) {
   return (
     <ol className="flex items-center gap-2 text-xs">
-      {STEPS.map((label, i) => {
+      {STEPS.map((step, i) => {
+        const label = i === 1 ? queuedLabel : step;
         const done = i < current;
         const active = i === current;
         return (
-          <li key={label} className="flex items-center gap-2">
+          <li key={step} className="flex items-center gap-2">
             <span
               className={`flex items-center gap-1.5 rounded-full px-2 py-0.5 ${
                 done
@@ -427,14 +433,27 @@ function StatusDetail({
 
   // pending
   const retrying = info && info.attempts > 0 && info.job_status === "queued";
-  const slow = elapsed > SLOW_MS[mode];
+  const slow = !retrying && elapsed > SLOW_MS[mode];
   return (
     <div className="flex flex-col gap-2 text-sm text-zinc-500">
       {retrying ? (
-        <p>
-          Falló el intento {info.attempts} de {info.max_attempts} ({friendlyError(info.last_error)}). Se reintenta
-          solo {untilText(Date.parse(info.run_after) - now)}.
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <span>
+            El intento {info.attempts} de {info.max_attempts} no salió ({friendlyError(info.last_error)}). El PDF está
+            guardado y se reintenta solo{" "}
+            {Date.parse(info.run_after) > now
+              ? untilText(Date.parse(info.run_after) - now)
+              : mode === "instant"
+                ? "en unos segundos"
+                : "cuando pase el resumidor automático (cada 5 a 15 minutos)"}
+            .
+          </span>
+          {mode === "instant" && Date.parse(info.run_after) <= now && (
+            <button className="rounded-lg border border-black/10 px-3 py-1 dark:border-white/15" onClick={onKick}>
+              Reintentar ahora
+            </button>
+          )}
+        </div>
       ) : (
         <p>
           En cola {ago(elapsed)}
@@ -481,7 +500,6 @@ function ago(ms: number): string {
 }
 
 function untilText(ms: number): string {
-  if (ms <= 0) return "en cuanto pase el resumidor";
   const s = Math.ceil(ms / 1000);
   return s < 60 ? `en ${s} segundos` : `en ${Math.ceil(s / 60)} minutos`;
 }

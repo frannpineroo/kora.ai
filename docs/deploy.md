@@ -121,6 +121,8 @@ Con esto la web empieza a resumir apenas subís el PDF, sin esperar al worker pr
 3. Agregá `GEMINI_API_KEY` con tu clave de Google AI Studio (la misma que cargaste en GitHub).
 4. Dejá tildados los tres entornos y tocá **Save**. Después, en **Deployments**, abrí el último, menú **⋯ → Redeploy**.
 
+Si Gemini está saturado o se agotó la cuota gratis del modelo principal, el resumen pasa solo a modelos más livianos (`gemini-3.5-flash-lite` y después `gemini-3.1-flash-lite`). Se puede cambiar con la variable `KORA_AI_FALLBACK_MODELS` (lista separada por comas, o `none`).
+
 Estas dos variables no empiezan con `NEXT_PUBLIC_`: quedan solo en el servidor y nunca llegan al navegador. Si faltan, la web sigue andando y los resúmenes los hace el worker de GitHub.
 
 Las funciones de la web corren en São Paulo (`apps/web/vercel.json`), al lado de la base de Supabase, para que las páginas carguen rápido.

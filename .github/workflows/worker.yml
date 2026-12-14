@@ -26,6 +26,7 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       KORA_AI_PROVIDER: ${{ vars.KORA_AI_PROVIDER || 'gemini' }}
       KORA_AI_MODEL: ${{ vars.KORA_AI_MODEL }}
+      KORA_AI_FALLBACK_MODELS: ${{ vars.KORA_AI_FALLBACK_MODELS }}
       GEMINI_PAID: ${{ vars.GEMINI_PAID || 'false' }}
       WORKER_CONCURRENCY: ${{ vars.WORKER_CONCURRENCY || '1' }}
       WORKER_ONCE: "true"
