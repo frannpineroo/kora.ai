@@ -34,9 +34,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Versión fija (la misma que el devDependency `supabase`): con `latest` la acción
+      # consulta la API de GitHub sin token y puede fallar por límite de pedidos.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0
       # Levanta solo Postgres y aplica las migraciones desde cero.
       - run: supabase db start
       - run: supabase db lint --fail-on error
