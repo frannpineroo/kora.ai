@@ -1,5 +1,5 @@
 /**
- * Precios en USD por millón de tokens (platform.claude.com/docs/en/about-claude/pricing, 14/12/2026).
+ * Precios en USD por millón de tokens al 14/12/2026 (platform.claude.com/docs/en/about-claude/pricing).
  * Solo se usan para registrar el costo estimado de cada resumen.
  */
 interface ModelPrice {
@@ -12,6 +12,11 @@ interface ModelPrice {
 }
 
 export const MODEL_PRICES: Record<string, ModelPrice> = {
+  // Gemini: entrada y salida del plan pago (ai.google.dev/gemini-api/docs/pricing). La caché se estima
+  // al 10% de la entrada. En el plan gratis el costo se registra como 0.
+  "gemini-3.5-flash": { input: 1.5, output: 9, cacheRead: 0.15, cacheWrite5m: 1.5 },
+  "gemini-3.1-flash-lite": { input: 0.25, output: 1.5, cacheRead: 0.025, cacheWrite5m: 0.25 },
+  "gemini-2.5-flash": { input: 0.3, output: 2.5, cacheRead: 0.03, cacheWrite5m: 0.3 },
   "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2, cacheWrite5m: 5 },
   "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1, cacheWrite5m: 2.5 },
   "claude-haiku-5-5": {

@@ -20,7 +20,7 @@ apps/
   mobile/         Expo (src/app, src/lib/supabase.ts)
   worker/         Worker de IA: extrae texto de PDFs y genera resúmenes
 packages/
-  ai/             Extracción de PDFs, fragmentos y resúmenes con Claude
+  ai/             Extracción de PDFs, fragmentos y resúmenes (Gemini o Claude)
   shared/         Tipos y constantes de dominio compartidos
   supabase/       Cliente tipado y tipos generados de la base
 supabase/
@@ -66,18 +66,30 @@ pnpm dev:mobile      # abre Expo; escaneá el QR con Expo Go
 
 ### Resúmenes de PDFs con IA
 
-El worker (`apps/worker`) toma los pedidos de resumen de la cola, extrae el texto del PDF y llama a Claude.
+El worker (`apps/worker`) toma los pedidos de resumen de la cola, extrae el texto del PDF y llama al modelo de IA. Por defecto usa **Gemini** con el plan gratis de Google AI Studio.
+
+1. Entrá a [Google AI Studio](https://aistudio.google.com/apikey) con tu cuenta de Google y tocá **Create API key**. No pide tarjeta.
+2. Copiá el archivo de ejemplo y completá las claves:
 
 ```bash
 cp apps/worker/.env.example apps/worker/.env
+# GEMINI_API_KEY: la clave del paso 1
 # SUPABASE_SECRET_KEY: la "Secret key" de `supabase status`
-# ANTHROPIC_API_KEY: una clave de platform.claude.com
 pnpm dev:worker
 ```
 
-Flujo: en `/temas/<id>` el alumno sube un PDF → se guarda en el bucket `materials` y se llama a `request_material_summary` → el worker lo toma con `claim_ai_job`, guarda el texto en `material_chunks` y el resumen en `ai_outputs` (con tokens y costo) → la página se actualiza por Realtime. Si el mismo archivo ya se resumió, se reutiliza sin llamar a la API. Los PDFs escaneados se mandan enteros a Claude, que los lee con visión.
+En el plan gratis Google puede usar el contenido de los pedidos para mejorar sus productos, y hay un límite de pedidos por minuto y por día (se ve en AI Studio). Antes de abrirlo a alumnos reales conviene activar la facturación en AI Studio (y poner `GEMINI_PAID=true`) o pasar a Claude con `KORA_AI_PROVIDER=claude` y `ANTHROPIC_API_KEY`.
 
-El modelo por defecto es `claude-opus-5-5` con esfuerzo `low`; se cambia con `KORA_SUMMARY_MODEL`. La lógica de extracción y resumen está en `packages/ai`.
+Flujo: en `/temas/<id>` el alumno sube un PDF → se guarda en el bucket `materials` y se llama a `request_material_summary` → el worker lo toma con `claim_ai_job`, guarda el texto en `material_chunks` y el resumen en `ai_outputs` (con tokens y costo) → la página se actualiza por Realtime. Si el mismo archivo ya se resumió con el mismo modelo, se reutiliza sin llamar a la API. Los PDFs escaneados se mandan enteros al modelo, que los lee con visión. Si el proveedor responde con error (por ejemplo, por límite de pedidos), el trabajo se reintenta hasta 3 veces con espera creciente.
+
+| Variable | Valores |
+| --- | --- |
+| `KORA_AI_PROVIDER` | `gemini` (por defecto) o `claude` |
+| `KORA_AI_MODEL` | Opcional. Por defecto `gemini-3.5-flash` o `claude-opus-5-5` |
+| `GEMINI_PAID` | `true` si la clave de Gemini tiene facturación (registra el costo real) |
+| `WORKER_CONCURRENCY` | Trabajos en paralelo, por defecto 1 |
+
+La lógica de extracción, proveedores y resumen está en `packages/ai`.
 
 ## Scripts
 

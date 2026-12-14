@@ -1,8 +1,8 @@
-import { DEFAULT_SUMMARY_MODEL } from "@kora/ai";
+import { missingApiKey, providerFromEnv } from "@kora/ai";
 import type { Database } from "@kora/supabase";
 import { createClient } from "@supabase/supabase-js";
 import { setTimeout as sleep } from "node:timers/promises";
-import { PermanentError, claudeSummarizer, processJob, type AdminClient, type Job } from "./process";
+import { PermanentError, processJob, providerSummarizer, type AdminClient, type Job } from "./process";
 
 const url = process.env.SUPABASE_URL;
 const secretKey = process.env.SUPABASE_SECRET_KEY;
@@ -11,8 +11,17 @@ if (!url || !secretKey) {
   process.exit(1);
 }
 
-const model = process.env.KORA_SUMMARY_MODEL ?? DEFAULT_SUMMARY_MODEL;
-const concurrency = Number(process.env.WORKER_CONCURRENCY ?? 2);
+const missing = missingApiKey();
+if (missing) {
+  console.error(`Falta ${missing} en apps/worker/.env (ver README, "Resúmenes de PDFs con IA").`);
+  process.exit(1);
+}
+
+const provider = providerFromEnv();
+const summarizer = providerSummarizer(provider);
+const model = provider.model;
+// El plan gratis de Gemini tiene pocos pedidos por minuto: por defecto, de a uno.
+const concurrency = Number(process.env.WORKER_CONCURRENCY ?? 1);
 const pollMs = Number(process.env.WORKER_POLL_MS ?? 3000);
 
 const db: AdminClient = createClient<Database>(url, secretKey, {
@@ -36,7 +45,7 @@ async function claim(): Promise<Job | null> {
 async function runOne(job: Job) {
   const started = Date.now();
   try {
-    await processJob(db, job, claudeSummarizer, model);
+    await processJob(db, job, summarizer, model);
     await db.rpc("finish_ai_job", { p_job: job.job_id });
     console.log(`Trabajo ${job.job_id} listo en ${((Date.now() - started) / 1000).toFixed(1)} s`);
   } catch (e) {
@@ -60,5 +69,5 @@ async function loop(slot: number) {
   }
 }
 
-console.log(`Worker de kora.ai: modelo ${model}, ${concurrency} en paralelo.`);
+console.log(`Worker de kora.ai: ${provider.name} (${model}), ${concurrency} en paralelo.`);
 await Promise.all(Array.from({ length: concurrency }, (_, i) => loop(i)));
