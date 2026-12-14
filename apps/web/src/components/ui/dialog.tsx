@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { useT } from "@/i18n/client";
 import { CloseIcon } from "./icons";
 
 /** Ventana modal accesible sobre <dialog>: foco atrapado, Escape y clic afuera cierran. */
@@ -17,6 +18,7 @@ export function Dialog({
   description?: ReactNode;
   children: ReactNode;
 }) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -52,7 +54,7 @@ export function Dialog({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Cerrar"
+              aria-label={t.common.close}
               className="-mr-2 -mt-1 inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
             >
               <CloseIcon />

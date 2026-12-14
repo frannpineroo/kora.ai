@@ -7,13 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/field";
 import { EyeIcon, EyeOffIcon } from "@/components/ui/icons";
+import { useLocale, useT } from "@/i18n/client";
 
-const ACCOUNT_LABELS = [
-  ["student", "Alumno/a"],
-  ["teacher", "Profesor/a"],
-  ["self_learner", "Autodidacta"],
-  ["institution_staff", "Institución"],
-] as const;
+const ACCOUNT_TYPES = ["student", "teacher", "self_learner", "institution_staff"] as const;
 
 export function AuthForm({
   mode,
@@ -24,6 +20,9 @@ export function AuthForm({
   next?: string;
   initialError?: string;
 }) {
+  const t = useT();
+  const a = t.auth;
+  const locale = useLocale();
   const [state, action, pending] = useActionState<AuthState, FormData>(
     mode === "login" ? signIn : signUp,
     { error: initialError },
@@ -37,12 +36,12 @@ export function AuthForm({
         <span className="flex size-14 items-center justify-center rounded-full bg-accent-soft text-accent-text">
           <MailIcon />
         </span>
-        <h2 className="font-display text-[26px] font-normal">Revisá tu correo</h2>
+        <h2 className="font-display text-[26px] font-normal">{a.checkEmail}</h2>
         <p className="text-muted">{state.notice}</p>
         <p className="text-sm text-muted">
-          ¿Ya confirmaste?{" "}
+          {a.alreadyConfirmed}{" "}
           <Link href="/ingresar" className="font-medium text-accent-text hover:underline">
-            Ingresá
+            {a.loginLink}
           </Link>
         </p>
       </div>
@@ -52,25 +51,26 @@ export function AuthForm({
   return (
     <form action={action} className="flex flex-col gap-5">
       {next && <input type="hidden" name="next" value={next} />}
+      <input type="hidden" name="locale" value={locale} />
 
       {mode === "signup" && (
-        <Field label="Nombre y apellido">
-          <Input name="full_name" required autoComplete="name" placeholder="Ej.: Ana López" />
+        <Field label={a.fullName}>
+          <Input name="full_name" required autoComplete="name" placeholder={a.fullNamePlaceholder} />
         </Field>
       )}
 
-      <Field label="Email">
+      <Field label={a.email}>
         <Input
           name="email"
           type="email"
           required
           autoComplete="email"
-          placeholder="tu@email.com"
+          placeholder={a.emailPlaceholder}
           defaultValue={state.email}
         />
       </Field>
 
-      <Field label="Contraseña" hint={mode === "signup" ? "Mínimo 8 caracteres." : undefined}>
+      <Field label={a.password} hint={mode === "signup" ? a.passwordHint : undefined}>
         <span className="relative block">
           <Input
             name="password"
@@ -83,7 +83,7 @@ export function AuthForm({
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+            aria-label={showPassword ? a.hidePassword : a.showPassword}
             aria-pressed={showPassword}
             className="absolute right-1.5 top-1.5 inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
           >
@@ -94,9 +94,9 @@ export function AuthForm({
 
       {mode === "signup" && (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-[13px] text-fg-soft">¿Cómo vas a usar kora?</legend>
+          <legend className="mb-2 text-[13px] text-fg-soft">{a.howWillYouUse}</legend>
           <div className="grid grid-cols-2 gap-2">
-            {ACCOUNT_LABELS.map(([value, label]) => (
+            {ACCOUNT_TYPES.map((value) => (
               <label
                 key={value}
                 className="flex h-11 cursor-pointer items-center gap-2.5 rounded-full border border-line-strong bg-surface px-4 text-sm font-medium transition-colors hover:border-line-strong has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent"
@@ -108,7 +108,7 @@ export function AuthForm({
                   defaultChecked={value === "student"}
                   className="size-4 accent-[var(--accent)]"
                 />
-                {label}
+                {a.accountTypes[value]}
               </label>
             ))}
           </div>
@@ -117,23 +117,26 @@ export function AuthForm({
 
       {state.error && <Alert>{state.error}</Alert>}
 
-      <Button type="submit" variant="primary" full loading={pending} loadingText="Un momento…">
-        {mode === "login" ? "Ingresar" : "Crear cuenta"}
-      </Button>
+      {/* En fila: "full" estira a lo ancho; en la columna del form se achicaría a lo alto si falta lugar. */}
+      <div className="flex">
+        <Button type="submit" variant="primary" full loading={pending} loadingText={t.common.oneMoment}>
+          {mode === "login" ? a.login : a.signup}
+        </Button>
+      </div>
 
       <p className="text-center text-sm text-muted">
         {mode === "login" ? (
           <>
-            ¿No tenés cuenta?{" "}
+            {a.noAccount}{" "}
             <Link href="/registro" className="font-medium text-accent-text hover:underline">
-              Registrate gratis
+              {a.signupLink}
             </Link>
           </>
         ) : (
           <>
-            ¿Ya tenés cuenta?{" "}
+            {a.haveAccount}{" "}
             <Link href="/ingresar" className="font-medium text-accent-text hover:underline">
-              Ingresá
+              {a.loginLink}
             </Link>
           </>
         )}

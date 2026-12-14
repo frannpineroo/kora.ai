@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useT } from "@/i18n/client";
 import type { SubjectColor } from "@/lib/subject-color";
 
 /** Portada de materia: color propio y la inicial en Fraunces, como la tapa de un cuaderno. */
@@ -26,6 +29,7 @@ export function SubjectCard({
   topics: number;
   materials: number;
 }) {
+  const t = useT();
   return (
     <Link
       href={`/materias/${id}`}
@@ -36,7 +40,7 @@ export function SubjectCard({
       <span className="flex flex-1 flex-col gap-2 px-5 pb-5 pt-[18px]">
         <span className="font-display text-xl leading-tight">{name}</span>
         <span className="mt-auto text-[13px] text-muted">
-          {topics === 1 ? "1 tema" : `${topics} temas`} · {materials === 1 ? "1 PDF" : `${materials} PDFs`}
+          {t.count.topics(topics)} · {t.count.pdfs(materials)}
         </span>
       </span>
     </Link>

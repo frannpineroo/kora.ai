@@ -8,11 +8,12 @@ import { EditableHeader } from "@/components/editable-header";
 import { NotesIllustration } from "@/components/illustrations";
 import { EmptyState } from "@/components/ui/feedback";
 import { ChevronRightIcon } from "@/components/ui/icons";
+import { getT } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { subjectColor } from "@/lib/subject-color";
-import { createTopic, deleteSubject, renameSubject } from "../actions";
+import { createTopic, deleteSubject, renameSubject } from "@/app/materias/actions";
 
-export default function SubjectPage({ params }: PageProps<"/materias/[subjectId]">) {
+export default function SubjectPage({ params }: PageProps<"/[lang]/materias/[subjectId]">) {
   return (
     <main className="flex w-full flex-1 flex-col gap-10 px-5 py-8 sm:px-10 lg:px-14 lg:py-10">
       <Suspense fallback={<DetailSkeleton />}>
@@ -22,9 +23,10 @@ export default function SubjectPage({ params }: PageProps<"/materias/[subjectId]
   );
 }
 
-async function Subject({ params }: Pick<PageProps<"/materias/[subjectId]">, "params">) {
+async function Subject({ params }: Pick<PageProps<"/[lang]/materias/[subjectId]">, "params">) {
   const { subjectId } = await params;
-  const { supabase } = await requireUser();
+  const [{ supabase }, t] = await Promise.all([requireUser(), getT()]);
+  const s = t.subject;
 
   const { data: subject } = await supabase
     .from("subjects")
@@ -40,12 +42,12 @@ async function Subject({ params }: Pick<PageProps<"/materias/[subjectId]">, "par
     <CreateDialog
       action={createTopic}
       name="title"
-      label="Nombre del tema"
-      placeholder="Ej.: Unidad 1: Límites"
-      title="Nuevo tema"
-      description={`Dentro de ${subject.name}. Después subís tus PDFs adentro.`}
+      label={s.topicLabel}
+      placeholder={s.topicPlaceholder}
+      title={s.newTopic}
+      description={s.topicDescription(subject.name)}
       triggerLabel={label}
-      submitLabel="Crear tema"
+      submitLabel={s.createTopic}
       variant={variant}
       hidden={{ subject_id: subject.id }}
     />
@@ -57,21 +59,18 @@ async function Subject({ params }: Pick<PageProps<"/materias/[subjectId]">, "par
         <span aria-hidden="true" className="absolute -right-16 -top-24 size-72 rounded-full border border-s opacity-25" />
         <span aria-hidden="true" className="absolute -bottom-24 right-40 size-48 rounded-full border border-s opacity-20" />
         <div className="relative flex flex-col gap-6">
-          <Breadcrumbs items={[{ href: "/materias", label: "Mis materias" }]} />
+          <Breadcrumbs items={[{ href: "/materias", label: t.nav.subjects }]} />
           <EditableHeader
             id={subject.id}
             field="name"
             value={subject.name}
-            noun="materia"
+            labels={{ rename: s.rename, renameTitle: s.renameTitle, delete: s.delete }}
             rename={renameSubject}
             remove={deleteSubject}
-            deleteWarning={`Se borran la materia, ${
-              subject.topics.length === 1 ? "su tema" : `sus ${subject.topics.length} temas`
-            } y todos sus PDFs y resúmenes. No se puede deshacer.`}
+            deleteWarning={s.deleteWarning(subject.topics.length)}
           />
           <p className="text-sm text-fg-soft">
-            {subject.topics.length === 1 ? "1 tema" : `${subject.topics.length} temas`} ·{" "}
-            {pdfTotal === 1 ? "1 PDF" : `${pdfTotal} PDFs`}
+            {t.count.topics(subject.topics.length)} · {t.count.pdfs(pdfTotal)}
           </p>
         </div>
       </header>
@@ -79,34 +78,34 @@ async function Subject({ params }: Pick<PageProps<"/materias/[subjectId]">, "par
       {subject.topics.length === 0 ? (
         <EmptyState
           illustration={<NotesIllustration />}
-          title="Esta materia todavía no tiene temas"
-          action={topicDialog("Crear el primer tema")}
-          footer="Tip: un tema por unidad o por parcial funciona muy bien."
+          title={s.emptyTitle}
+          action={topicDialog(s.emptyAction)}
+          footer={s.emptyTip}
         >
-          Armá un tema y adentro subí los PDFs que quieras convertir en resúmenes.
+          {s.emptyBody}
         </EmptyState>
       ) : (
         <section aria-labelledby="temas" className="flex flex-col gap-5">
           <div className="flex items-center justify-between gap-4">
             <h2 id="temas" className="font-display text-[28px] tracking-tight">
-              Temas
+              {s.topicsHeading}
             </h2>
-            {topicDialog("Nuevo tema", "secondary")}
+            {topicDialog(s.newTopic, "secondary")}
           </div>
           <ol className="flex flex-col gap-3">
-            {subject.topics.map((t, i) => {
-              const count = t.materials[0]?.count ?? 0;
+            {subject.topics.map((topic, i) => {
+              const count = topic.materials[0]?.count ?? 0;
               return (
-                <li key={t.id}>
+                <li key={topic.id}>
                   <Link
-                    href={`/temas/${t.id}`}
+                    href={`/temas/${topic.id}`}
                     className="group flex items-center gap-5 rounded-[22px] border border-line bg-surface px-5 py-4 transition-colors hover:border-line-strong hover:bg-raised sm:px-6"
                   >
                     <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-s-cover font-display text-lg italic text-s">
                       {i + 1}
                     </span>
-                    <span className="min-w-0 flex-1 truncate font-display text-[19px]">{t.title}</span>
-                    <span className="shrink-0 text-[13px] text-muted">{count === 1 ? "1 PDF" : `${count} PDFs`}</span>
+                    <span className="min-w-0 flex-1 truncate font-display text-[19px]">{topic.title}</span>
+                    <span className="shrink-0 text-[13px] text-muted">{t.count.pdfs(count)}</span>
                     <ChevronRightIcon className="shrink-0 text-faint transition-transform group-hover:translate-x-0.5" />
                   </Link>
                 </li>

@@ -2,6 +2,7 @@
 
 import type { Summary } from "@kora/ai";
 import { useId, useState } from "react";
+import { useT } from "@/i18n/client";
 
 /** Lo que el worker guarda en ai_outputs.content para un resumen. */
 export type SummaryContent = { markdown: string; summary: Summary; scanned?: boolean };
@@ -11,14 +12,15 @@ export type SummaryTab = "resumen" | "glosario" | "preguntas";
 /** Resumen en formato editorial: título en Fraunces, idea central destacada, puntos clave numerados. */
 export function SummaryView({ content, initialTab = "resumen" }: { content: SummaryContent; initialTab?: SummaryTab }) {
   const s = content.summary;
+  const t = useT().summary;
   const tabs: { key: SummaryTab; label: string; count?: number }[] = [
-    { key: "resumen", label: "Resumen" },
-    ...(s.glosario.length ? [{ key: "glosario" as const, label: "Glosario", count: s.glosario.length }] : []),
+    { key: "resumen", label: t.summary },
+    ...(s.glosario.length ? [{ key: "glosario" as const, label: t.glossary, count: s.glosario.length }] : []),
     ...(s.preguntas_repaso.length
-      ? [{ key: "preguntas" as const, label: "Preguntas", count: s.preguntas_repaso.length }]
+      ? [{ key: "preguntas" as const, label: t.questions, count: s.preguntas_repaso.length }]
       : []),
   ];
-  const [tab, setTab] = useState<SummaryTab>(tabs.some((t) => t.key === initialTab) ? initialTab : "resumen");
+  const [tab, setTab] = useState<SummaryTab>(tabs.some((x) => x.key === initialTab) ? initialTab : "resumen");
   const id = useId();
 
   return (
@@ -26,33 +28,33 @@ export function SummaryView({ content, initialTab = "resumen" }: { content: Summ
       {tabs.length > 1 && (
         <div
           role="tablist"
-          aria-label="Partes del resumen"
+          aria-label={t.tabsLabel}
           className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-bg p-1"
           onKeyDown={(e) => {
             if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-            const i = tabs.findIndex((t) => t.key === tab);
+            const i = tabs.findIndex((x) => x.key === tab);
             const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
             setTab(next.key);
             document.getElementById(`${id}-${next.key}`)?.focus();
           }}
         >
-          {tabs.map((t) => (
+          {tabs.map((x) => (
             <button
-              key={t.key}
-              id={`${id}-${t.key}`}
+              key={x.key}
+              id={`${id}-${x.key}`}
               role="tab"
               type="button"
-              aria-selected={tab === t.key}
+              aria-selected={tab === x.key}
               aria-controls={`${id}-panel`}
-              tabIndex={tab === t.key ? 0 : -1}
-              onClick={() => setTab(t.key)}
+              tabIndex={tab === x.key ? 0 : -1}
+              onClick={() => setTab(x.key)}
               className={`h-9 shrink-0 rounded-full px-4 text-sm font-medium transition-colors ${
-                tab === t.key ? "bg-accent text-accent-fg" : "text-muted hover:bg-hover hover:text-fg"
+                tab === x.key ? "bg-accent text-accent-fg" : "text-muted hover:bg-hover hover:text-fg"
               }`}
             >
-              {t.label}
-              {t.count !== undefined && (
-                <span className={`ml-1.5 ${tab === t.key ? "opacity-70" : "text-faint"}`}>· {t.count}</span>
+              {x.label}
+              {x.count !== undefined && (
+                <span className={`ml-1.5 ${tab === x.key ? "opacity-70" : "text-faint"}`}>· {x.count}</span>
               )}
             </button>
           ))}
@@ -66,7 +68,7 @@ export function SummaryView({ content, initialTab = "resumen" }: { content: Summ
               <h2 className="font-display text-[32px] font-normal leading-[1.12] tracking-tight">{s.titulo}</h2>
               {s.idea_central && (
                 <blockquote className="rounded-[20px] border-l-[3px] border-accent bg-quote px-6 py-5">
-                  <p className="mb-1.5 text-xs font-semibold text-accent-text">Idea central</p>
+                  <p className="mb-1.5 text-xs font-semibold text-accent-text">{t.centralIdea}</p>
                   <p className="font-display text-[19px] leading-snug">{s.idea_central}</p>
                 </blockquote>
               )}
@@ -74,7 +76,7 @@ export function SummaryView({ content, initialTab = "resumen" }: { content: Summ
 
             {s.puntos_clave.length > 0 && (
               <section className="flex flex-col gap-4">
-                <h3 className="font-display text-[22px]">Puntos clave</h3>
+                <h3 className="font-display text-[22px]">{t.keyPoints}</h3>
                 <ol className="flex flex-col gap-3">
                   {s.puntos_clave.map((p, i) => (
                     <li key={i} className="flex gap-4">
@@ -93,7 +95,7 @@ export function SummaryView({ content, initialTab = "resumen" }: { content: Summ
                 <h3 className="flex flex-wrap items-baseline gap-x-3 font-display text-[22px] leading-snug">
                   {sec.titulo}
                   {sec.paginas.length > 0 && (
-                    <span className="font-sans text-[13px] font-normal text-muted">pág. {sec.paginas.join(", ")}</span>
+                    <span className="font-sans text-[13px] font-normal text-muted">{t.page} {sec.paginas.join(", ")}</span>
                   )}
                 </h3>
                 <p className="whitespace-pre-line text-fg-soft">{sec.resumen}</p>
@@ -129,7 +131,7 @@ export function SummaryView({ content, initialTab = "resumen" }: { content: Summ
 
       {content.scanned && (
         <p className="text-[13px] text-muted">
-          Este PDF era escaneado: se leyó como imagen y puede tener errores de lectura.
+          {t.scanned}
         </p>
       )}
     </article>

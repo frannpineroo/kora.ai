@@ -1,0 +1,382 @@
+import type { Dictionary } from "./es";
+
+/**
+ * English copy (US). Written for American college students, not translated word
+ * for word: "materia" is a course, "parcial" is a midterm, "apuntes" are notes.
+ */
+const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
+
+export const en: Dictionary = {
+  meta: {
+    title: "kora.ai",
+    description: "Study with AI agents: summaries, courses and classrooms.",
+    login: "Log in · kora.ai",
+    signup: "Sign up · kora.ai",
+    subjects: "My courses · kora.ai",
+    settings: "Preferences · kora.ai",
+  },
+
+  common: {
+    skipToContent: "Skip to content",
+    close: "Close",
+    cancel: "Cancel",
+    save: "Save",
+    saving: "Saving…",
+    creating: "Creating…",
+    deleting: "Deleting…",
+    confirmDelete: "Yes, delete",
+    retry: "Try again",
+    gotIt: "Got it",
+    oneMoment: "One moment…",
+    loading: "Loading…",
+    logoLabel: "kora, go to home",
+    breadcrumbs: "Breadcrumb",
+    optionsFor: (name: string) => `Options for “${name}”`,
+    deleteTitle: (name: string) => `Delete “${name}”?`,
+  },
+
+  count: {
+    topics: (n: number) => plural(n, "topic", "topics"),
+    pdfs: (n: number) => plural(n, "PDF", "PDFs"),
+    pages: (n: number) => plural(n, "page", "pages"),
+  },
+
+  accountTypes: {
+    student: "Student",
+    teacher: "Teacher",
+    self_learner: "Self-learner",
+    institution_staff: "Institution",
+  },
+
+  nav: {
+    openMenu: "Open menu",
+    closeMenu: "Close menu",
+    navigation: "Navigation",
+    main: "Main",
+    home: "Home",
+    subjects: "My courses",
+    classrooms: "Classrooms",
+    soon: "Soon",
+    soonHint: "Coming soon",
+    subjectsHeading: "Courses",
+    noSubjects: "You haven’t added any yet.",
+    myAccount: "My account",
+    appearance: "Appearance",
+    themeAuto: "Auto",
+    themeLight: "Light",
+    themeDark: "Dark",
+    language: "Language",
+    preferences: "Preferences",
+    tour: "Replay the welcome tour",
+    signOut: "Log out",
+  },
+
+  newSubject: {
+    label: "Course name",
+    placeholder: "e.g. Calculus I",
+    title: "New course",
+    description: "You’ll add topics inside it and upload your PDFs there.",
+    trigger: "New course",
+    submit: "Create course",
+    tileHint: "Each one with its own color, topics and notes",
+    createFirst: "Create my first course",
+  },
+
+  subjects: {
+    title: "My courses",
+    subtitle: "Every course has its topics, and every topic has your PDFs and summaries.",
+    loadError: "We couldn’t load your courses",
+    loadErrorBody: "Check your connection and reload the page.",
+    emptyTitle: "No courses yet",
+    emptyBody: "Start with one you’re taking right now, like “Calculus I”. Inside, you’ll add topics and upload your notes.",
+  },
+
+  subject: {
+    fallbackName: "Course",
+    rename: "Rename",
+    renameTitle: "Rename course",
+    delete: "Delete course",
+    nameLabel: "Name",
+    deleteWarning: (topics: number) =>
+      `This deletes the course, ${topics === 1 ? "its topic" : `its ${topics} topics`}, and all of its PDFs and summaries. This can’t be undone.`,
+    topicsHeading: "Topics",
+    newTopic: "New topic",
+    topicLabel: "Topic name",
+    topicPlaceholder: "e.g. Unit 1: Limits",
+    topicDescription: (subject: string) => `Inside ${subject}. You’ll upload your PDFs here next.`,
+    createTopic: "Create topic",
+    emptyTitle: "This course doesn’t have any topics yet",
+    emptyAction: "Create the first topic",
+    emptyTip: "Tip: one topic per unit or per exam works great.",
+    emptyBody: "Add a topic, then upload the PDFs you want to turn into summaries.",
+  },
+
+  topic: {
+    rename: "Rename",
+    renameTitle: "Rename topic",
+    delete: "Delete topic",
+    deleteWarning: (pdfs: number) =>
+      `This deletes the topic, ${pdfs === 1 ? "its PDF" : `its ${pdfs} PDFs`}, and their summaries. This can’t be undone.`,
+  },
+
+  materials: {
+    steps: ["Uploaded", "Queued", "Summarizing", "Ready"],
+    retrying: "Retrying",
+    progressLabel: "Summary progress",
+    stepDone: " (done)",
+    stepActive: " (in progress)",
+    onlyPdf: "Only PDFs can be uploaded for now.",
+    tooBig: "This PDF is over 50 MB.",
+    uploadFailed: "We couldn’t upload the PDF.",
+    deleteFileFailed: (msg: string) => `We couldn’t delete the file: ${msg}`,
+    deleteFailed: (msg: string) => `We couldn’t delete it: ${msg}`,
+    uploading: (name: string) => `Uploading ${name}…`,
+    dontClose: "keep this tab open",
+    dropToUpload: "Drop it to upload",
+    uploadFirst: "Upload the first PDF for this topic",
+    dragAnother: "Drag another PDF here",
+    limits: "Up to 50 MB and 600 pages. The summary builds itself.",
+    chooseFile: "Choose file",
+    errorTitle: "Something didn’t work",
+    heading: "PDFs",
+    readingLabel: "Summary reader",
+    waitingIllustration: "A page of notes waiting for its summary",
+    waitingTitle: "Your summary will show up here",
+    waitingBody: "Feel free to keep browsing while kora reads the PDF. When it’s ready, you’ll read it in this column.",
+    notSummarized: "Not summarized",
+    readingNow: "Reading now",
+    summaryReady: "Summary ready",
+    summaryFailed: "Couldn’t summarize",
+    summarizing: "Summarizing…",
+    queued: "Queued",
+    summarize: "Summarize",
+    optionsFor: (title: string) => `Options for ${title}`,
+    deletePdf: "Delete PDF",
+    deletePdfWarning: "This deletes the PDF and its summary. This can’t be undone.",
+    failedSaved: (reason: string) => `${reason}. Your PDF is still saved.`,
+    processing: (ago: string) =>
+      `Reading the PDF and writing the summary, started ${ago}. It usually takes 1 to 3 minutes, so feel free to keep browsing.`,
+    attemptFailed: (attempt: number, max: number, reason: string) =>
+      `Attempt ${attempt} of ${max} didn’t go through (${reason.toLowerCase()}). Your PDF is saved and we’ll retry automatically`,
+    retryInSeconds: "in a few seconds",
+    retryOnCron: "on the next automatic run (every 5 to 15 minutes)",
+    retryNow: "Retry now",
+    queuedFor: (ago: string) => `Queued ${ago}`,
+    ahead: (n: number) => (n === 1 ? "1 summary ahead of yours" : `${n} summaries ahead of yours`),
+    startsSoon: "It should start in a few seconds.",
+    cronHint: "Summaries run automatically every 5 to 15 minutes, so you don’t need to stay on this page.",
+    slow: "This is taking longer than usual. Your PDF is saved; the summary just hasn’t started yet.",
+    processNow: "Process now",
+    errors: {
+      unexpected: "Something unexpected went wrong",
+      badKey: "The AI API key isn’t valid",
+      overloaded: "The AI service was overloaded",
+      quota: "The free AI plan hit its limit",
+      unreadable: "We couldn’t read the PDF. Is it damaged or password-protected?",
+      tooManyPages: (pages: number, max: number) => `This PDF has ${pages} pages; the limit is ${max}`,
+      empty: "This document has no text to summarize",
+      onlyPdf: "Only PDFs can be summarized for now",
+    },
+    ago: (min: number) =>
+      min < 1
+        ? "less than a minute ago"
+        : min < 60
+          ? `${plural(min, "minute", "minutes")} ago`
+          : `${plural(Math.floor(min / 60), "hour", "hours")} ago`,
+    until: (sec: number) => (sec < 60 ? `in ${sec} seconds` : `in ${Math.ceil(sec / 60)} minutes`),
+  },
+
+  summary: {
+    tabsLabel: "Summary sections",
+    summary: "Summary",
+    glossary: "Glossary",
+    questions: "Questions",
+    centralIdea: "Big idea",
+    keyPoints: "Key points",
+    page: "p.",
+    scanned: "This PDF was a scan, so it was read as an image and may contain reading errors.",
+  },
+
+  home: {
+    steps: [
+      { label: "Create a course", hint: "A home for each class you’re taking" },
+      { label: "Add a topic", hint: "A unit or an exam" },
+      { label: "Upload your first PDF", hint: "Notes, papers or lecture slides" },
+      { label: "Read your first summary", hint: "Big idea and review" },
+    ],
+    lastSummary: "Your latest summary",
+    firstSummaryEyebrow: "Your first summary",
+    firstSummaryTitle: "Upload a PDF and kora turns it into something you can study",
+    firstSummaryBody:
+      "The big idea, key points, a glossary and review questions, with the page each one comes from.",
+    yourSubjects: "Your courses",
+    seeAll: "See all",
+    emptyBody: "Each course gets its own color, topics and notes. Start with one you’re taking right now.",
+    keepStudying: "Pick up where you left off",
+    keepReading: "Keep reading",
+    reviewQuestions: (n: number) => plural(n, "review question", "review questions"),
+    gettingStarted: "Getting started",
+    gettingStartedHint: "Four steps to get going",
+    progressLabel: "Getting started progress",
+    done: "Done: ",
+    pending: "To do: ",
+  },
+
+  greeting: {
+    hello: "Hi",
+    morning: "Good morning",
+    afternoon: "Good afternoon",
+    evening: "Good evening",
+    morningUntil: 12,
+    afternoonUntil: 18,
+  },
+
+  landing: {
+    eyebrow: "Your AI study space",
+    titleStart: "Your class notes, turned into ",
+    titleEmphasis: "study material",
+    titleEnd: ".",
+    body: "Upload your PDFs, organize them by course and topic, and review with clear summaries before every exam.",
+    signupCta: "Sign up for free",
+    loginCta: "I already have an account",
+    features: [
+      {
+        title: "Summaries that actually read well",
+        body: "The big idea, key points, a glossary and review questions for every PDF, with the pages it all comes from.",
+      },
+      {
+        title: "Your semester, organized",
+        body: "Color-coded courses, topics by unit or by exam, and your notes always close at hand.",
+      },
+      {
+        title: "Classrooms with your professors",
+        body: "Coming soon: course material posted by your professors and real-time Q&A.",
+      },
+    ],
+    heroSubjects: ["Calculus I", "Economic History"],
+    heroIdea: "“A function is continuous when its limit equals its value at that point.”",
+  },
+
+  illustrations: {
+    notes: "Folder with pages of notes",
+    shelf: "Shelf with colorful books",
+    upload: "A page uploading to a cloud",
+  },
+
+  auth: {
+    login: "Log in",
+    signup: "Sign up",
+    account: "Account",
+    loginTitle: "Log in to kora",
+    loginSubtitle: "Pick up right where you left off.",
+    signupTitle: "Create your account",
+    signupSubtitle: "It’s free. You’ll be uploading your first PDF in a minute.",
+    asideTagline: "Summaries, a glossary and review questions for every PDF.",
+    fullName: "Full name",
+    fullNamePlaceholder: "e.g. Emily Johnson",
+    email: "Email",
+    emailPlaceholder: "you@email.com",
+    password: "Password",
+    passwordHint: "At least 8 characters.",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
+    howWillYouUse: "How will you use kora?",
+    accountTypes: {
+      student: "Student",
+      teacher: "Teacher",
+      self_learner: "Self-learner",
+      institution_staff: "Institution",
+    },
+    checkEmail: "Check your email",
+    alreadyConfirmed: "Already confirmed?",
+    loginLink: "Log in",
+    noAccount: "Don’t have an account?",
+    signupLink: "Sign up for free",
+    haveAccount: "Already have an account?",
+    confirmLinkInvalid: "That confirmation link is invalid or has expired. Log in or sign up again.",
+    errors: {
+      missingLogin: "Enter your email and password.",
+      missingFields: "Please fill in all fields.",
+      shortPassword: "Your password needs at least 8 characters.",
+      invalidCredentials: "Incorrect email or password.",
+      emailNotConfirmed: "You haven’t confirmed your email yet. Look for the email from kora.ai in your inbox (or spam).",
+      userExists: "There’s already an account with that email. Try logging in.",
+      weakPassword: "That password is too weak. Use at least 8 characters with letters and numbers.",
+      rateLimited: "Too many attempts in a row. Wait a few minutes and try again.",
+      signupDisabled: "Sign-ups are turned off for now.",
+      generic: (msg: string) => `Something went wrong: ${msg}`,
+    },
+    confirmSent: (email: string) =>
+      `We sent an email to ${email}. Open the link to confirm your account and you’ll be signed right in.`,
+  },
+
+  actions: {
+    subjectNameRequired: "Give the course a name.",
+    subjectCreateFailed: (msg: string) => `We couldn’t create the course: ${msg}`,
+    topicNameRequired: "Give the topic a name.",
+    topicCreateFailed: (msg: string) => `We couldn’t create the topic: ${msg}`,
+    nameRequired: "The name can’t be empty.",
+    renameFailed: (msg: string) => `We couldn’t rename it: ${msg}`,
+    subjectDeleteFailed: (msg: string) => `We couldn’t delete the course: ${msg}`,
+    topicGone: "That topic no longer exists.",
+    topicDeleteFailed: (msg: string) => `We couldn’t delete the topic: ${msg}`,
+    materialsReadFailed: (msg: string) => `We couldn’t load the materials: ${msg}`,
+    filesDeleteFailed: (msg: string) => `We couldn’t delete the files: ${msg}`,
+    signInRequired: "You need to log in",
+    saveFailed: (msg: string) => `We couldn’t save that: ${msg}`,
+  },
+
+  tour: {
+    steps: {
+      "new-subject": {
+        title: "Start with a course",
+        body: "Click this button and name a course you’re taking. Inside it, you’ll add topics and upload your PDFs.",
+      },
+      "getting-started": {
+        title: "Track your progress",
+        body: "This checklist walks you to your first AI summary, step by step. It checks itself off as you go.",
+      },
+      "user-menu": {
+        title: "Your account",
+        body: "Switch between light and dark mode, change the language, replay this tour anytime, or log out.",
+      },
+    },
+    welcome: (name?: string) => (name ? `Welcome to kora, ${name}` : "Welcome to kora"),
+    intro: (steps: number) =>
+      `In ${plural(steps, "quick step", "quick steps")}, we’ll show you how to organize your courses and get AI summaries of your PDFs. It takes less than a minute.`,
+    notNow: "Not now",
+    start: "Start the tour",
+    stepOf: (step: number, total: number) => `Step ${step} of ${total}`,
+    skip: "Skip tour",
+    back: "Back",
+    next: "Next",
+    finish: "Finish",
+    doneToast: "All set. You can replay the tour from your account menu.",
+  },
+
+  settings: {
+    title: "Preferences",
+    subtitle: "Choose the language kora uses and the language your summaries are written in.",
+    languageTitle: "kora’s language",
+    languageBody: "Menus, buttons and messages.",
+    summaryTitle: "Summary language",
+    summaryBody: "Applies to new summaries. Existing ones stay as they are.",
+    summaryAuto: "Same as the material",
+    summaryAutoHint: "A PDF in English gets an English summary; one in Spanish, a Spanish one.",
+    summaryFixedHint: (language: string) => `Always in ${language}, whatever language the PDF is in.`,
+    languageNames: { en: "English", es: "Spanish" },
+    saved: "Saved.",
+  },
+
+  notFound: {
+    title: "We couldn’t find this page",
+    body: "It may have been deleted, or the link might be mistyped.",
+    back: "Back to home",
+  },
+
+  error: {
+    title: "Something went wrong",
+    body: "We couldn’t load this part. Try again, and if it keeps failing, check your connection.",
+    home: "Go to home",
+  },
+};

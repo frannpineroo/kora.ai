@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useT } from "@/i18n/client";
 
 /** Trazado de la marca (K de bloques), en una grilla de 64 × 64. */
 export const KORA_MARK_PATH =
@@ -21,10 +24,11 @@ export function KoraMark({ className = "", title }: { className?: string; title?
 
 /** Marca + palabra "kora", con enlace al inicio. */
 export function Logo({ className = "" }: { className?: string }) {
+  const t = useT();
   return (
     <Link
       href="/"
-      aria-label="kora, ir al inicio"
+      aria-label={t.common.logoLabel}
       className={`inline-flex items-center gap-[0.38em] rounded-md font-display text-[26px] font-medium leading-none tracking-tight text-fg ${className}`}
     >
       <KoraMark className="h-[0.92em] w-auto shrink-0" />

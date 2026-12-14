@@ -3,13 +3,14 @@ import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { DetailSkeleton } from "@/components/detail-skeleton";
 import { EditableHeader } from "@/components/editable-header";
+import { getT } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { subjectColor } from "@/lib/subject-color";
 import { summaryMode } from "@/lib/summaries";
-import { deleteTopic, renameTopic } from "../../materias/actions";
+import { deleteTopic, renameTopic } from "@/app/materias/actions";
 import { TopicMaterials, type MaterialWithSummary, type QueueInfo } from "./topic-materials";
 
-export default function TopicPage({ params, searchParams }: PageProps<"/temas/[topicId]">) {
+export default function TopicPage({ params, searchParams }: PageProps<"/[lang]/temas/[topicId]">) {
   return (
     <main className="flex w-full flex-1 flex-col gap-8 px-5 py-8 sm:px-10 lg:px-14 lg:py-10">
       <Suspense fallback={<DetailSkeleton />}>
@@ -19,11 +20,11 @@ export default function TopicPage({ params, searchParams }: PageProps<"/temas/[t
   );
 }
 
-async function Topic({ params, searchParams }: Pick<PageProps<"/temas/[topicId]">, "params" | "searchParams">) {
+async function Topic({ params, searchParams }: Pick<PageProps<"/[lang]/temas/[topicId]">, "params" | "searchParams">) {
   const [{ topicId }, query] = await Promise.all([params, searchParams]);
   const initialPdf = typeof query.pdf === "string" ? query.pdf : undefined;
   const initialView = query.vista === "preguntas" || query.vista === "glosario" ? query.vista : "resumen";
-  const { supabase, user } = await requireUser();
+  const [{ supabase, user }, t] = await Promise.all([requireUser(), getT()]);
 
   // En paralelo: cada consulta es un viaje a Supabase.
   const [{ data: topic }, { data: materials }] = await Promise.all([
@@ -62,8 +63,8 @@ async function Topic({ params, searchParams }: Pick<PageProps<"/temas/[topicId]"
           <span aria-hidden="true" className="size-3 shrink-0 rounded-[5px] bg-s" />
           <Breadcrumbs
             items={[
-              { href: "/materias", label: "Mis materias" },
-              { href: `/materias/${topic.subject_id}`, label: topic.subjects?.name ?? "Materia" },
+              { href: "/materias", label: t.nav.subjects },
+              { href: `/materias/${topic.subject_id}`, label: topic.subjects?.name ?? t.subject.fallbackName },
             ]}
           />
         </div>
@@ -71,10 +72,10 @@ async function Topic({ params, searchParams }: Pick<PageProps<"/temas/[topicId]"
           id={topic.id}
           field="title"
           value={topic.title}
-          noun="tema"
+          labels={{ rename: t.topic.rename, renameTitle: t.topic.renameTitle, delete: t.topic.delete }}
           rename={renameTopic}
           remove={deleteTopic}
-          deleteWarning={`Se borran el tema, ${initial.length === 1 ? "su PDF" : `sus ${initial.length} PDFs`} y sus resúmenes. No se puede deshacer.`}
+          deleteWarning={t.topic.deleteWarning(initial.length)}
         />
       </header>
       <TopicMaterials

@@ -1,12 +1,13 @@
 import {
-  SUMMARY_PROMPT_VERSION,
   SummaryError,
   chunkPages,
   extractPdf,
   sha256Hex,
   summarizePages,
   summarizePdfDocument,
+  summaryPromptVersion,
   summaryToMarkdown,
+  type SummaryLanguage,
   type SummaryProvider,
   type SummaryResult,
 } from "@kora/ai";
@@ -20,15 +21,30 @@ export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 export const MAX_PAGES = 600;
 
 export interface Summarizer {
-  pages(pages: string[], title: string): Promise<SummaryResult>;
-  scannedPdf(bytes: Uint8Array, title: string): Promise<SummaryResult>;
+  /** language: idioma pedido por el usuario; undefined = el mismo idioma del documento. */
+  pages(pages: string[], title: string, language?: SummaryLanguage): Promise<SummaryResult>;
+  scannedPdf(bytes: Uint8Array, title: string, language?: SummaryLanguage): Promise<SummaryResult>;
 }
 
 export function providerSummarizer(provider: SummaryProvider): Summarizer {
   return {
-    pages: (pages, title) => summarizePages(pages, { provider, title }),
-    scannedPdf: (bytes, title) => summarizePdfDocument(bytes, { provider, title }),
+    pages: (pages, title, language) => summarizePages(pages, { provider, title, language }),
+    scannedPdf: (bytes, title, language) => summarizePdfDocument(bytes, { provider, title, language }),
   };
+}
+
+const isLanguage = (v: unknown): v is SummaryLanguage => v === "en" || v === "es";
+
+/**
+ * Preferencias de idioma de quien pidió el resumen (profiles.summary_language y locale).
+ * summary: idioma forzado del resumen (undefined = el del documento).
+ * labels: idioma de los encabezados del Markdown.
+ */
+async function languageFor(db: AdminClient, ownerId: string): Promise<{ summary?: SummaryLanguage; labels: SummaryLanguage }> {
+  const { data, error } = await db.from("profiles").select("locale, summary_language").eq("id", ownerId).maybeSingle();
+  if (error) throw error;
+  const summary = isLanguage(data?.summary_language) ? data.summary_language : undefined;
+  return { summary, labels: summary ?? (isLanguage(data?.locale) ? data.locale : "es") };
 }
 
 /** Error que no tiene sentido reintentar (archivo inválido, documento vacío, rechazo del modelo). */
@@ -44,7 +60,7 @@ export interface Job {
 export async function processJob(db: AdminClient, job: Job, summarizer: Summarizer, model: string): Promise<void> {
   const { data: output, error: outErr } = await db
     .from("ai_outputs")
-    .select("id, material_id, status")
+    .select("id, material_id, owner_id, status")
     .eq("id", job.ai_output_id)
     .single();
   if (outErr) throw outErr;
@@ -76,8 +92,11 @@ export async function processJob(db: AdminClient, job: Job, summarizer: Summariz
     await check(db.from("materials").update({ sha256, size_bytes: bytes.byteLength }).eq("id", material.id));
   }
 
-  // 1. Mismo archivo ya resumido con el mismo prompt y modelo: se reutiliza sin llamar a la API.
-  const reused = await findReusableSummary(db, sha256, model, output.id);
+  const language = await languageFor(db, output.owner_id);
+  const promptVersion = summaryPromptVersion(language.summary);
+
+  // 1. Mismo archivo ya resumido con el mismo prompt (e idioma) y modelo: se reutiliza sin llamar a la API.
+  const reused = await findReusableSummary(db, sha256, model, promptVersion, output.id);
   if (reused) {
     await check(
       db
@@ -85,7 +104,7 @@ export async function processJob(db: AdminClient, job: Job, summarizer: Summariz
         .update({
           content: reused.content,
           model: reused.model,
-          prompt_version: SUMMARY_PROMPT_VERSION,
+          prompt_version: promptVersion,
           input_tokens: 0,
           output_tokens: 0,
           cost_usd: 0,
@@ -117,15 +136,15 @@ export async function processJob(db: AdminClient, job: Job, summarizer: Summariz
   let result: SummaryResult;
   try {
     result = pdf.isScanned
-      ? await summarizer.scannedPdf(bytes, material.title)
-      : await summarizer.pages(pdf.pages, material.title);
+      ? await summarizer.scannedPdf(bytes, material.title, language.summary)
+      : await summarizer.pages(pdf.pages, material.title, language.summary);
   } catch (e) {
     if (e instanceof SummaryError) throw new PermanentError(e.message);
     throw e;
   }
 
   const content = {
-    markdown: summaryToMarkdown(result.summary),
+    markdown: summaryToMarkdown(result.summary, language.labels),
     summary: result.summary,
     scanned: pdf.isScanned,
   } as unknown as NonNullable<Json>;
@@ -147,7 +166,7 @@ export async function processJob(db: AdminClient, job: Job, summarizer: Summariz
   );
 }
 
-async function findReusableSummary(db: AdminClient, sha256: string, model: string, exceptId: string) {
+async function findReusableSummary(db: AdminClient, sha256: string, model: string, promptVersion: string, exceptId: string) {
   const { data: same, error } = await db.from("materials").select("id").eq("sha256", sha256);
   if (error) throw error;
   const ids = same.map((m) => m.id);
@@ -158,7 +177,7 @@ async function findReusableSummary(db: AdminClient, sha256: string, model: strin
     .in("material_id", ids)
     .eq("kind", "summary")
     .eq("status", "ready")
-    .eq("prompt_version", SUMMARY_PROMPT_VERSION)
+    .eq("prompt_version", promptVersion)
     .eq("model", model)
     .neq("id", exceptId)
     .limit(1);

@@ -31,4 +31,6 @@ export type MaterialKind = (typeof MATERIAL_KINDS)[number];
 export type SignUpMetadata = {
   full_name: string;
   account_type: AccountType;
+  /** Idioma de la interfaz ("en" | "es"); el trigger lo copia a profiles.locale. */
+  locale?: string;
 };
