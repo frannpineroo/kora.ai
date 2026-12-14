@@ -1,65 +1,134 @@
+"use client";
+
 import type { Summary } from "@kora/ai";
+import { useId, useState } from "react";
 
 /** Lo que el worker guarda en ai_outputs.content para un resumen. */
 export type SummaryContent = { markdown: string; summary: Summary; scanned?: boolean };
 
-export function SummaryView({ content }: { content: SummaryContent }) {
+export type SummaryTab = "resumen" | "glosario" | "preguntas";
+
+/** Resumen en formato editorial: título en Fraunces, idea central destacada, puntos clave numerados. */
+export function SummaryView({ content, initialTab = "resumen" }: { content: SummaryContent; initialTab?: SummaryTab }) {
   const s = content.summary;
+  const tabs: { key: SummaryTab; label: string; count?: number }[] = [
+    { key: "resumen", label: "Resumen" },
+    ...(s.glosario.length ? [{ key: "glosario" as const, label: "Glosario", count: s.glosario.length }] : []),
+    ...(s.preguntas_repaso.length
+      ? [{ key: "preguntas" as const, label: "Preguntas", count: s.preguntas_repaso.length }]
+      : []),
+  ];
+  const [tab, setTab] = useState<SummaryTab>(tabs.some((t) => t.key === initialTab) ? initialTab : "resumen");
+  const id = useId();
+
   return (
-    <article className="mt-4 flex flex-col gap-5 border-t border-black/10 pt-4 text-[15px] leading-relaxed dark:border-white/15">
-      <div>
-        <h2 className="text-xl font-semibold">{s.titulo}</h2>
-        <p className="mt-2">{s.idea_central}</p>
-      </div>
-
-      <section>
-        <h3 className="font-semibold">Puntos clave</h3>
-        <ul className="mt-2 list-disc space-y-1 pl-5">
-          {s.puntos_clave.map((p, i) => (
-            <li key={i}>{p}</li>
+    <article className="flex flex-col gap-7 text-[15px] leading-relaxed">
+      {tabs.length > 1 && (
+        <div
+          role="tablist"
+          aria-label="Partes del resumen"
+          className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-bg p-1"
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+            const i = tabs.findIndex((t) => t.key === tab);
+            const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+            setTab(next.key);
+            document.getElementById(`${id}-${next.key}`)?.focus();
+          }}
+        >
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              id={`${id}-${t.key}`}
+              role="tab"
+              type="button"
+              aria-selected={tab === t.key}
+              aria-controls={`${id}-panel`}
+              tabIndex={tab === t.key ? 0 : -1}
+              onClick={() => setTab(t.key)}
+              className={`h-9 shrink-0 rounded-full px-4 text-sm font-medium transition-colors ${
+                tab === t.key ? "bg-accent text-accent-fg" : "text-muted hover:bg-hover hover:text-fg"
+              }`}
+            >
+              {t.label}
+              {t.count !== undefined && (
+                <span className={`ml-1.5 ${tab === t.key ? "opacity-70" : "text-faint"}`}>· {t.count}</span>
+              )}
+            </button>
           ))}
-        </ul>
-      </section>
+        </div>
+      )}
 
-      {s.secciones.map((sec, i) => (
-        <section key={i}>
-          <h3 className="font-semibold">
-            {sec.titulo}
-            {sec.paginas.length > 0 && (
-              <span className="ml-2 text-sm font-normal text-zinc-500">pág. {sec.paginas.join(", ")}</span>
+      <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${tab}`} className="flex flex-col gap-8">
+        {tab === "resumen" && (
+          <>
+            <div className="flex flex-col gap-5">
+              <h2 className="font-display text-[32px] font-normal leading-[1.12] tracking-tight">{s.titulo}</h2>
+              {s.idea_central && (
+                <blockquote className="rounded-[20px] border-l-[3px] border-accent bg-quote px-6 py-5">
+                  <p className="mb-1.5 text-xs font-semibold text-accent-text">Idea central</p>
+                  <p className="font-display text-[19px] leading-snug">{s.idea_central}</p>
+                </blockquote>
+              )}
+            </div>
+
+            {s.puntos_clave.length > 0 && (
+              <section className="flex flex-col gap-4">
+                <h3 className="font-display text-[22px]">Puntos clave</h3>
+                <ol className="flex flex-col gap-3">
+                  {s.puntos_clave.map((p, i) => (
+                    <li key={i} className="flex gap-4">
+                      <span className="w-6 shrink-0 pt-px text-right font-display text-lg italic leading-normal text-accent-text">
+                        {i + 1}
+                      </span>
+                      <span className="text-fg-soft">{p}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
             )}
-          </h3>
-          <p className="mt-1 whitespace-pre-line">{sec.resumen}</p>
-        </section>
-      ))}
 
-      {s.glosario.length > 0 && (
-        <section>
-          <h3 className="font-semibold">Glosario</h3>
-          <dl className="mt-2 space-y-1">
+            {s.secciones.map((sec, i) => (
+              <section key={i} className="flex flex-col gap-2 border-t border-line pt-6">
+                <h3 className="flex flex-wrap items-baseline gap-x-3 font-display text-[22px] leading-snug">
+                  {sec.titulo}
+                  {sec.paginas.length > 0 && (
+                    <span className="font-sans text-[13px] font-normal text-muted">pág. {sec.paginas.join(", ")}</span>
+                  )}
+                </h3>
+                <p className="whitespace-pre-line text-fg-soft">{sec.resumen}</p>
+              </section>
+            ))}
+          </>
+        )}
+
+        {tab === "glosario" && (
+          <dl className="grid gap-3 sm:grid-cols-2">
             {s.glosario.map((g, i) => (
-              <div key={i}>
-                <dt className="inline font-medium">{g.termino}: </dt>
-                <dd className="inline">{g.definicion}</dd>
+              <div key={i} className="flex flex-col gap-1 rounded-[20px] border border-line bg-bg px-5 py-4">
+                <dt className="font-display text-lg">{g.termino}</dt>
+                <dd className="text-[14px] text-fg-soft">{g.definicion}</dd>
               </div>
             ))}
           </dl>
-        </section>
-      )}
+        )}
 
-      {s.preguntas_repaso.length > 0 && (
-        <section>
-          <h3 className="font-semibold">Preguntas de repaso</h3>
-          <ol className="mt-2 list-decimal space-y-1 pl-5">
+        {tab === "preguntas" && (
+          <ol className="flex flex-col gap-3">
             {s.preguntas_repaso.map((q, i) => (
-              <li key={i}>{q}</li>
+              <li key={i} className="flex gap-4 rounded-[20px] border border-line bg-bg px-5 py-4">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-quote font-display text-[15px] italic text-accent-text">
+                  {i + 1}
+                </span>
+                <span className="pt-1">{q}</span>
+              </li>
             ))}
           </ol>
-        </section>
-      )}
+        )}
+      </div>
 
       {content.scanned && (
-        <p className="text-sm text-zinc-500">
+        <p className="text-[13px] text-muted">
           Este PDF era escaneado: se leyó como imagen y puede tener errores de lectura.
         </p>
       )}

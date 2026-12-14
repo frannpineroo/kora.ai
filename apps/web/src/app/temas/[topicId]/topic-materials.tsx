@@ -2,7 +2,13 @@
 
 import type { Database } from "@kora/supabase";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { SummaryView, type SummaryContent } from "@/components/summary-view";
+import { NotesIllustration, UploadIllustration } from "@/components/illustrations";
+import { SummaryView, type SummaryContent, type SummaryTab } from "@/components/summary-view";
+import { Button, buttonStyles } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Alert, Spinner } from "@/components/ui/feedback";
+import { FileIcon, TrashIcon, UploadIcon } from "@/components/ui/icons";
+import { ActionsMenu } from "@/components/ui/menu";
 import { createClient } from "@/lib/supabase/client";
 import type { SummaryMode } from "@/lib/summaries";
 
@@ -31,6 +37,8 @@ export function TopicMaterials({
   initial,
   initialQueue,
   mode,
+  initialPdf,
+  initialView = "resumen",
 }: {
   topicId: string;
   subjectId: string;
@@ -38,13 +46,17 @@ export function TopicMaterials({
   initial: MaterialWithSummary[];
   initialQueue: QueueInfo[];
   mode: SummaryMode;
+  /** ?pdf= : PDF a abrir en la columna de lectura. */
+  initialPdf?: string;
+  /** ?vista= : pestaña inicial de ese resumen. */
+  initialView?: SummaryTab;
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [items, setItems] = useState(initial);
   const [queue, setQueue] = useState(() => new Map(initialQueue.map((q) => [q.ai_output_id, q])));
   const [uploading, setUploading] = useState<{ name: string; size: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(initialPdf ?? null);
   const [now, setNow] = useState(() => Date.now());
 
   const waiting = items.flatMap((m) =>
@@ -206,58 +218,130 @@ export function TopicMaterials({
     void kick();
   }
 
-  async function remove(m: MaterialWithSummary, storagePath: string | null) {
-    setError(null);
+  async function remove(m: MaterialWithSummary, storagePath: string | null): Promise<string | null> {
     if (storagePath) {
       const { error: rmErr } = await supabase.storage.from("materials").remove([storagePath]);
-      if (rmErr) return setError(`No se pudo borrar el archivo: ${rmErr.message}`);
+      if (rmErr) return `No se pudo borrar el archivo: ${rmErr.message}`;
     }
     const { error: delErr } = await supabase.from("materials").delete().eq("id", m.id);
-    if (delErr) return setError(`No se pudo borrar: ${delErr.message}`);
+    if (delErr) return `No se pudo borrar: ${delErr.message}`;
     setItems((prev) => prev.filter((x) => x.id !== m.id));
+    return null;
+  }
+
+  const [dragging, setDragging] = useState(false);
+  const readyItems = items.filter((m) => m.summary?.status === "ready");
+  const current = readyItems.find((m) => m.id === selected) ?? readyItems[0] ?? null;
+
+  function select(id: string) {
+    setSelected(id);
+    if (window.matchMedia("(max-width: 1279px)").matches) {
+      requestAnimationFrame(() => document.getElementById("lectura")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
+  }
+
+  const dropzone = (
+    <label
+      data-tour="upload"
+      onDragOver={(e) => {
+        if (uploading) return;
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        const file = e.dataTransfer.files?.[0];
+        if (file && !uploading) void upload(file);
+      }}
+      className={`relative flex flex-col items-center gap-3 rounded-[22px] border-[1.5px] border-dashed text-center transition-colors ${
+        items.length === 0 ? "px-6 py-12" : "px-5 py-6"
+      } ${
+        uploading
+          ? "cursor-wait border-line-strong bg-surface"
+          : dragging
+            ? "cursor-copy border-accent bg-accent-soft"
+            : "cursor-pointer border-line-strong hover:border-accent hover:bg-surface"
+      } has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent`}
+    >
+      {items.length === 0 && !uploading ? (
+        <UploadIllustration />
+      ) : (
+        <span className="flex size-11 items-center justify-center rounded-full border border-line bg-surface text-accent-text">
+          {uploading ? <Spinner className="size-5" /> : <UploadIcon size={20} />}
+        </span>
+      )}
+      {uploading ? (
+        <span className="flex w-full min-w-0 flex-col items-center gap-2">
+          <span className="max-w-full truncate font-medium">Subiendo {uploading.name}…</span>
+          <span className="text-[13px] text-muted">{formatMb(uploading.size)} · no cierres esta pestaña</span>
+          <span className="h-1.5 w-full max-w-[220px] overflow-hidden rounded-full bg-hover">
+            <span className="block h-full w-1/3 animate-[kora-indeterminate_1.2s_ease-in-out_infinite] rounded-full bg-accent" />
+          </span>
+        </span>
+      ) : (
+        <>
+          <span className="flex flex-col gap-1">
+            <span className={items.length === 0 ? "font-display text-[24px] leading-tight" : "font-medium"}>
+              {dragging ? "Soltalo para subirlo" : items.length === 0 ? "Subí el primer PDF de este tema" : "Arrastrá otro PDF acá"}
+            </span>
+            <span className="text-[13px] text-muted">Hasta 50 MB y 600 páginas. El resumen se arma solo.</span>
+          </span>
+          <span
+            className={buttonStyles({
+              variant: items.length === 0 ? "primary" : "secondary",
+              size: "sm",
+              className: "pointer-events-none mt-1",
+            })}
+          >
+            Elegir archivo
+          </span>
+        </>
+      )}
+      <input
+        type="file"
+        accept="application/pdf"
+        className="sr-only"
+        disabled={!!uploading}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void upload(file);
+          e.target.value = "";
+        }}
+      />
+    </label>
+  );
+
+  const errorAlert = error && (
+    <Alert
+      title="No se pudo completar"
+      action={
+        <Button size="sm" variant="secondary" onClick={() => setError(null)}>
+          Entendido
+        </Button>
+      }
+    >
+      {error}
+    </Alert>
+  );
+
+  if (items.length === 0) {
+    return (
+      <section className="flex flex-col gap-4">
+        {errorAlert}
+        {dropzone}
+      </section>
+    );
   }
 
   return (
-    <section className="flex flex-col gap-6">
-      <label
-        className={`flex flex-col items-center gap-2 rounded-xl border border-dashed border-black/20 p-8 text-center dark:border-white/25 ${
-          uploading ? "cursor-wait opacity-70" : "cursor-pointer hover:bg-black/[.03] dark:hover:bg-white/[.04]"
-        }`}
-      >
-        {uploading ? (
-          <>
-            <span className="font-medium">Subiendo {uploading.name}…</span>
-            <span className="text-sm text-zinc-500">{formatMb(uploading.size)} · no cierres esta pestaña</span>
-            <span className="mt-2 h-1.5 w-48 overflow-hidden rounded-full bg-black/10 dark:bg-white/15">
-              <span className="block h-full w-1/3 animate-[kora-indeterminate_1.2s_ease-in-out_infinite] rounded-full bg-zinc-900 dark:bg-white" />
-            </span>
-          </>
-        ) : (
-          <>
-            <span className="font-medium">Subí un PDF para resumirlo</span>
-            <span className="text-sm text-zinc-500">Hasta 50 MB y 600 páginas</span>
-          </>
-        )}
-        <input
-          type="file"
-          accept="application/pdf"
-          className="sr-only"
-          disabled={!!uploading}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) void upload(file);
-            e.target.value = "";
-          }}
-        />
-      </label>
-
-      {error && (
-        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">{error}</p>
-      )}
-
-      {items.length === 0 ? (
-        <p className="text-sm text-zinc-500">Todavía no hay materiales en este tema.</p>
-      ) : (
+    <div className="grid items-start gap-8 xl:grid-cols-[380px_minmax(0,1fr)]">
+      <section aria-labelledby="pdfs" className="flex flex-col gap-4">
+        <h2 id="pdfs" className="flex items-baseline gap-2 font-display text-[22px]">
+          PDFs <span className="font-sans text-sm text-muted">{items.length}</span>
+        </h2>
+        {errorAlert}
         <ul className="flex flex-col gap-3">
           {items.map((m) => (
             <MaterialCard
@@ -266,16 +350,46 @@ export function TopicMaterials({
               info={m.summary ? queue.get(m.summary.id) : undefined}
               mode={mode}
               now={now}
-              open={open === m.id}
-              onToggle={() => setOpen(open === m.id ? null : m.id)}
+              selected={current?.id === m.id}
+              onSelect={() => select(m.id)}
               onSummarize={() => void summarize(m)}
               onKick={() => void kick()}
               onRemove={() => remove(m, m.storage_path)}
             />
           ))}
         </ul>
-      )}
-    </section>
+        {dropzone}
+      </section>
+
+      <section
+        id="lectura"
+        aria-label="Lectura del resumen"
+        className="scroll-mt-6 rounded-[28px] border border-line bg-surface px-6 py-7 sm:px-10 sm:py-9"
+      >
+        {current && (current.summary?.content as SummaryContent | null)?.summary ? (
+          <div className="flex flex-col gap-6">
+            <p className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
+              <FileIcon size={16} className="shrink-0" />
+              <span className="truncate">{current.title}</span>
+              {current.page_count ? <span className="shrink-0">· {current.page_count} páginas</span> : null}
+            </p>
+            <SummaryView
+              key={current.id}
+              content={current.summary!.content as SummaryContent}
+              initialTab={current.id === initialPdf ? initialView : "resumen"}
+            />
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-4 py-10 text-center">
+            <NotesIllustration label="Hoja de apuntes esperando su resumen" />
+            <h2 className="font-display text-[26px] leading-tight">Tu resumen va a aparecer acá</h2>
+            <p className="max-w-sm text-[15px] text-muted">
+              Mientras kora lee el PDF podés seguir navegando. Cuando esté listo, lo leés en esta columna.
+            </p>
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -284,8 +398,8 @@ function MaterialCard({
   info,
   mode,
   now,
-  open,
-  onToggle,
+  selected,
+  onSelect,
   onSummarize,
   onKick,
   onRemove,
@@ -294,108 +408,158 @@ function MaterialCard({
   info: QueueInfo | undefined;
   mode: SummaryMode;
   now: number;
-  open: boolean;
-  onToggle: () => void;
+  selected: boolean;
+  onSelect: () => void;
   onSummarize: () => void;
   onKick: () => void;
-  onRemove: () => Promise<void>;
+  onRemove: () => Promise<string | null>;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const s = m.summary;
-  const content = s?.content as SummaryContent | null;
   const step = !s ? 0 : s.status === "pending" ? 1 : s.status === "processing" ? 2 : s.status === "ready" ? 3 : -1;
+  const ready = s?.status === "ready";
+  const meta = [m.page_count ? `${m.page_count} páginas` : null, m.size_bytes ? formatMb(m.size_bytes) : null]
+    .filter(Boolean)
+    .join(" · ");
 
-  const button =
-    "shrink-0 rounded-lg border border-black/10 px-3 py-1.5 text-sm hover:bg-black/[.04] disabled:opacity-60 dark:border-white/15 dark:hover:bg-white/[.06]";
+  const statusLabel = !s
+    ? "Sin resumir"
+    : ready
+      ? selected
+        ? "Leyendo ahora"
+        : "Resumen listo"
+      : s.status === "failed"
+        ? "No se pudo resumir"
+        : s.status === "processing"
+          ? "Resumiendo…"
+          : "En cola";
+  const icon = (
+    <span
+      className={`flex size-11 shrink-0 items-center justify-center rounded-[14px] text-[11px] font-bold tracking-wide ${
+        selected ? "bg-accent text-accent-fg" : ready ? "bg-quote text-accent-text" : "bg-hover text-muted"
+      }`}
+    >
+      PDF
+    </span>
+  );
+  const text = (
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="truncate font-medium">{m.title}</span>
+      <span className="truncate text-[13px] text-muted">
+        {statusLabel}
+        {meta ? ` · ${meta}` : ""}
+      </span>
+    </span>
+  );
 
   return (
-    <li className="rounded-xl border border-black/10 p-4 dark:border-white/15">
-      <div className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="truncate font-medium">{m.title}</p>
-          <p className="text-sm text-zinc-500">
-            {[m.page_count ? `${m.page_count} páginas` : null, m.size_bytes ? formatMb(m.size_bytes) : null]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        </div>
-        <div className="flex shrink-0 gap-2">
-          {s?.status === "ready" ? (
-            <button className={button} onClick={onToggle}>
-              {open ? "Ocultar" : "Ver resumen"}
-            </button>
-          ) : !s || s.status === "failed" ? (
-            <button className={button} onClick={onSummarize}>
-              {s ? "Reintentar" : "Resumir"}
-            </button>
-          ) : null}
-          <button className={button} onClick={() => setConfirming(true)} aria-label={`Borrar ${m.title}`}>
-            Borrar
+    <li
+      className={`flex flex-col gap-4 rounded-[22px] border bg-surface p-3 pr-2 transition-colors ${
+        selected ? "border-accent" : "border-line"
+      }`}
+    >
+      <div className="flex items-center gap-2">
+        {ready ? (
+          <button
+            type="button"
+            onClick={onSelect}
+            aria-pressed={selected}
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-1 text-left transition-colors hover:bg-hover"
+          >
+            {icon}
+            {text}
           </button>
+        ) : (
+          <div className="flex min-w-0 flex-1 items-center gap-3 p-1">
+            {icon}
+            {text}
+          </div>
+        )}
+        <div className="flex shrink-0 items-center gap-1">
+          {!s && (
+            <Button size="sm" variant="primary" onClick={onSummarize}>
+              Resumir
+            </Button>
+          )}
+          <ActionsMenu
+            label={`Opciones de ${m.title}`}
+            items={[
+              {
+                label: "Borrar PDF",
+                icon: <TrashIcon size={16} />,
+                danger: true,
+                onSelect: () => {
+                  setRemoveError(null);
+                  setConfirming(true);
+                },
+              },
+            ]}
+          />
         </div>
       </div>
 
-      {s && s.status !== "ready" && (
-        <div className="mt-3 flex flex-col gap-2">
+      {s && !ready && (
+        <div className="flex flex-col gap-3 px-1 pb-1">
           {step >= 0 && (
             <Steps
               current={step}
               queuedLabel={info && info.attempts > 0 && info.job_status === "queued" ? "Reintentando" : "En cola"}
             />
           )}
-          <StatusDetail summary={s} info={info} mode={mode} now={now} onKick={onKick} />
+          <StatusDetail summary={s} info={info} mode={mode} now={now} onKick={onKick} onRetry={onSummarize} />
         </div>
       )}
 
-      {confirming && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-red-50 p-3 text-sm dark:bg-red-950/40">
-          <span>¿Borrar este PDF y su resumen?</span>
-          <button
-            disabled={removing}
-            className="rounded-lg bg-red-600 px-3 py-1 font-medium text-white disabled:opacity-60"
+      <Dialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        title={`¿Borrar “${m.title}”?`}
+        description="Se borran el PDF y su resumen. No se puede deshacer."
+      >
+        {removeError && <p role="alert" className="text-sm text-danger-text">{removeError}</p>}
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setConfirming(false)}>
+            Cancelar
+          </Button>
+          <Button
+            variant="danger"
+            loading={removing}
+            loadingText="Borrando…"
             onClick={async () => {
               setRemoving(true);
-              await onRemove();
+              const err = await onRemove();
               setRemoving(false);
-              setConfirming(false);
+              if (err) setRemoveError(err);
+              else setConfirming(false);
             }}
           >
-            {removing ? "Borrando…" : "Sí, borrar"}
-          </button>
-          <button className={button} onClick={() => setConfirming(false)}>
-            Cancelar
-          </button>
+            Sí, borrar
+          </Button>
         </div>
-      )}
-
-      {open && content?.summary && <SummaryView content={content} />}
+      </Dialog>
     </li>
   );
 }
 
 function Steps({ current, queuedLabel }: { current: number; queuedLabel: string }) {
   return (
-    <ol className="flex items-center gap-2 text-xs">
+    <ol className="grid grid-cols-4 gap-1.5" aria-label="Progreso del resumen">
       {STEPS.map((step, i) => {
         const label = i === 1 ? queuedLabel : step;
         const done = i < current;
         const active = i === current;
         return (
-          <li key={step} className="flex items-center gap-2">
+          <li key={step} className="flex flex-col gap-1.5">
             <span
-              className={`flex items-center gap-1.5 rounded-full px-2 py-0.5 ${
-                done
-                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
-                  : active
-                    ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900"
-                    : "bg-black/5 text-zinc-500 dark:bg-white/10"
-              }`}
-            >
-              {done ? "✓" : active ? <span className="size-1.5 animate-pulse rounded-full bg-current" /> : null}
+              className={`h-1.5 rounded-full ${done ? "bg-accent" : active ? "animate-pulse bg-accent/60" : "bg-line"}`}
+              aria-hidden="true"
+            />
+            <span className={`text-xs ${done || active ? "text-fg" : "text-faint"}`}>
               {label}
+              <span className="sr-only">{done ? " (hecho)" : active ? " (en curso)" : ""}</span>
             </span>
-            {i < STEPS.length - 1 && <span className="h-px w-3 bg-black/15 dark:bg-white/20" />}
           </li>
         );
       })}
@@ -409,15 +573,26 @@ function StatusDetail({
   mode,
   now,
   onKick,
+  onRetry,
 }: {
   summary: Output;
   info: QueueInfo | undefined;
   mode: SummaryMode;
   now: number;
   onKick: () => void;
+  onRetry: () => void;
 }) {
   if (s.status === "failed") {
-    return <p className="text-sm text-red-600">No se pudo resumir: {friendlyError(s.error)}</p>;
+    return (
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-danger-soft px-4 py-3 text-sm">
+        <span className="min-w-[220px] flex-1">
+          {friendlyError(s.error).replace(/\.$/, "")}. Tu PDF quedó guardado.
+        </span>
+        <Button size="sm" variant="primary" onClick={onRetry}>
+          Reintentar
+        </Button>
+      </div>
+    );
   }
 
   const since = Date.parse(s.updated_at || s.created_at);
@@ -425,8 +600,9 @@ function StatusDetail({
 
   if (s.status === "processing") {
     return (
-      <p className="text-sm text-zinc-500">
-        Leyendo el PDF y armando el resumen, empezó {ago(elapsed)}. Suele tardar entre 1 y 3 minutos.
+      <p className="text-[13px] text-muted">
+        Leyendo el PDF y armando el resumen, empezó {ago(elapsed)}. Suele tardar entre 1 y 3 minutos; podés seguir
+        navegando.
       </p>
     );
   }
@@ -435,12 +611,12 @@ function StatusDetail({
   const retrying = info && info.attempts > 0 && info.job_status === "queued";
   const slow = !retrying && elapsed > SLOW_MS[mode];
   return (
-    <div className="flex flex-col gap-2 text-sm text-zinc-500">
+    <div className="flex flex-col gap-2.5 text-[13px] text-muted">
       {retrying ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span>
-            El intento {info.attempts} de {info.max_attempts} no salió ({friendlyError(info.last_error)}). El PDF está
-            guardado y se reintenta solo{" "}
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="min-w-[220px] flex-1">
+            El intento {info.attempts} de {info.max_attempts} no salió ({friendlyError(info.last_error).toLowerCase()}).
+            El PDF está guardado y se reintenta solo{" "}
             {Date.parse(info.run_after) > now
               ? untilText(Date.parse(info.run_after) - now)
               : mode === "instant"
@@ -449,9 +625,9 @@ function StatusDetail({
             .
           </span>
           {mode === "instant" && Date.parse(info.run_after) <= now && (
-            <button className="rounded-lg border border-black/10 px-3 py-1 dark:border-white/15" onClick={onKick}>
+            <Button size="sm" variant="secondary" onClick={onKick}>
               Reintentar ahora
-            </button>
+            </Button>
           )}
         </div>
       ) : (
@@ -464,27 +640,28 @@ function StatusDetail({
         </p>
       )}
       {slow && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-          <span>Está tardando más de lo normal. El PDF está guardado bien; el resumen todavía no arrancó.</span>
-          {mode === "instant" && (
-            <button
-              className="rounded-lg border border-amber-300 px-3 py-1 dark:border-amber-800"
-              onClick={onKick}
-            >
-              Procesar ahora
-            </button>
-          )}
-        </div>
+        <Alert
+          tone="warn"
+          action={
+            mode === "instant" ? (
+              <Button size="sm" variant="secondary" onClick={onKick}>
+                Procesar ahora
+              </Button>
+            ) : undefined
+          }
+        >
+          Está tardando más de lo normal. El PDF está guardado bien; el resumen todavía no arrancó.
+        </Alert>
       )}
     </div>
   );
 }
 
 function friendlyError(raw: string | null | undefined): string {
-  if (!raw) return "error desconocido";
-  if (/API key not valid|API_KEY_INVALID/i.test(raw)) return "la clave de la IA no es válida";
-  if (/503|UNAVAILABLE|high demand|overloaded/i.test(raw)) return "el servicio de IA estaba saturado";
-  if (/429|RESOURCE_EXHAUSTED|quota|rate/i.test(raw)) return "se alcanzó el límite del plan gratis de IA";
+  if (!raw) return "Hubo un error inesperado";
+  if (/API key not valid|API_KEY_INVALID/i.test(raw)) return "La clave de la IA no es válida";
+  if (/503|UNAVAILABLE|high demand|overloaded/i.test(raw)) return "El servicio de IA estaba saturado";
+  if (/429|RESOURCE_EXHAUSTED|quota|rate/i.test(raw)) return "Se alcanzó el límite del plan gratis de IA";
   // Errores de la API en JSON: quedarse con el mensaje.
   const msg = raw.match(/"message"\s*:\s*"([^"]+)"/)?.[1] ?? raw;
   return msg.length > 160 ? `${msg.slice(0, 160)}…` : msg;
