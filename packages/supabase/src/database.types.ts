@@ -251,14 +251,14 @@ isOneToOne: false
                   ]
                 },"material_chunks": {
                   Row: {
-                    "chunk_index": number,"content": string,"embedding": string | null,"id": number,"material_id": string,"page": number | null,"start_seconds": number | null,"subject_id": string,"token_count": number | null
+                    "chunk_index": number,"content": string,"embedding": string | null,"fts": unknown,"id": number,"material_id": string,"page": number | null,"start_seconds": number | null,"subject_id": string,"token_count": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "chunk_index": number,"content": string,"embedding"?: string | null,"id"?: never,"material_id": string,"page"?: number | null,"start_seconds"?: number | null,"subject_id": string,"token_count"?: number | null
+                    "chunk_index": number,"content": string,"embedding"?: string | null,"fts"?: never,"id"?: never,"material_id": string,"page"?: number | null,"start_seconds"?: number | null,"subject_id": string,"token_count"?: number | null
                   }
                   Update: {
-                    "chunk_index"?: number,"content"?: string,"embedding"?: string | null,"id"?: never,"material_id"?: string,"page"?: number | null,"start_seconds"?: number | null,"subject_id"?: string,"token_count"?: number | null
+                    "chunk_index"?: number,"content"?: string,"embedding"?: string | null,"fts"?: never,"id"?: never,"material_id"?: string,"page"?: number | null,"start_seconds"?: number | null,"subject_id"?: string,"token_count"?: number | null
                   }
                   Relationships: [
                     {
@@ -425,6 +425,11 @@ isOneToOne: false
 "join_classroom":
 { Args: { "p_code": string }; Returns: string
                            },
+"match_material_chunks":
+{ Args: { "p_count"?: number,"p_query": string,"p_query_embedding"?: string,"p_subject": string,"p_topic"?: string }; Returns: {
+              "content": string,"id": number,"material_id": string,"material_title": string,"page": number,"score": number,"similarity": number,"topic_id": string
+            }[]
+                           },
 "request_material_summary":
 { Args: { "p_material": string }; Returns: string
                            },
@@ -433,6 +438,11 @@ isOneToOne: false
                            },
 "start_direct_conversation":
 { Args: { "p_other": string }; Returns: string
+                           },
+"subject_chat_readiness":
+{ Args: { "p_subject": string }; Returns: {
+              "chunks": number,"embedded": number,"material_id": string,"status": Database["public"]['Enums']["processing_status"],"title": string,"topic_id": string
+            }[]
                            },
 "summary_queue_info":
 { Args: { "p_outputs": (string)[] }; Returns: {

@@ -7,7 +7,7 @@ import { DetailSkeleton } from "@/components/detail-skeleton";
 import { EditableHeader } from "@/components/editable-header";
 import { NotesIllustration } from "@/components/illustrations";
 import { EmptyState } from "@/components/ui/feedback";
-import { ChevronRightIcon } from "@/components/ui/icons";
+import { ChatIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { getT } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { subjectColor } from "@/lib/subject-color";
@@ -69,9 +69,20 @@ async function Subject({ params }: Pick<PageProps<"/[lang]/materias/[subjectId]"
             remove={deleteSubject}
             deleteWarning={s.deleteWarning(subject.topics.length)}
           />
-          <p className="text-sm text-fg-soft">
-            {t.count.topics(subject.topics.length)} · {t.count.pdfs(pdfTotal)}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="text-sm text-fg-soft">
+              {t.count.topics(subject.topics.length)} · {t.count.pdfs(pdfTotal)}
+            </p>
+            {pdfTotal > 0 && (
+              <Link
+                href={`/consultas/nueva?materia=${subject.id}`}
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-[18px] text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
+              >
+                <ChatIcon size={16} />
+                {t.consultas.askKora}
+              </Link>
+            )}
+          </div>
         </div>
       </header>
 

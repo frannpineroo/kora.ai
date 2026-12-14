@@ -91,6 +91,15 @@ Flujo: en `/temas/<id>` el alumno sube un PDF → se guarda en el bucket `materi
 
 La lógica de extracción, proveedores y resumen está en `packages/ai`.
 
+### Consultas con IA (tutor por materia)
+
+En `/consultas` cada persona le pregunta a kora sobre los PDFs de una materia (o de un tema) y la respuesta cita la página de donde sale cada dato.
+
+- Los fragmentos de cada PDF (`material_chunks`) se guardan al resumir. Los embeddings (`gemini-embedding-2`, 1536 dimensiones, plan gratis) los completa el worker cuando no hay resúmenes en cola, y la web los que falten al abrir o usar una consulta.
+- Búsqueda híbrida en SQL (`match_material_chunks`): significado (pgvector) + palabras (`tsvector` en español), con RLS.
+- Respuesta en streaming con Gemini (`packages/ai/src/tutor.ts`, mismos modelos de respaldo que los resúmenes). Si los apuntes no alcanzan, lo dice y ofrece buscar en toda la materia o explicarlo igual.
+- API: `POST /api/consultas` (stream NDJSON) y `POST /api/consultas/preparar` (estado de los PDFs). Necesita `SUPABASE_SECRET_KEY` y `GEMINI_API_KEY` en el servidor. Límite: 60 preguntas por hora por persona.
+
 ## Poner online
 
 Web en Vercel, base en Supabase y worker en GitHub Actions, todo en planes gratis y configurable solo desde el navegador: ver [docs/deploy.md](docs/deploy.md).
