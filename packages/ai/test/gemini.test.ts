@@ -53,6 +53,36 @@ describe("geminiProvider", () => {
     expect(req.contents[0].parts[0].inlineData).toEqual({ mimeType: "application/pdf", data: "JVBERg==" });
   });
 
+  it("si el modelo está saturado (503) o sin cuota (429) pasa al de respaldo", async () => {
+    const { client, generateContent } = fakeGemini({ modelVersion: "gemini-3.5-flash-lite" });
+    generateContent
+      .mockImplementationOnce(async () => {
+        throw Object.assign(new Error("This model is currently experiencing high demand."), { status: 503 });
+      });
+    const result = await summarizePages(["hola"], { provider: geminiProvider({ client }) });
+    expect(generateContent.mock.calls.map((c) => (c[0] as { model: string }).model)).toEqual([
+      "gemini-3.5-flash",
+      "gemini-3.5-flash-lite",
+    ]);
+    expect(result.model).toBe("gemini-3.5-flash-lite");
+
+    const quota = fakeGemini();
+    quota.generateContent.mockImplementation(async () => {
+      throw Object.assign(new Error("RESOURCE_EXHAUSTED"), { status: 429 });
+    });
+    await expect(summarizePages(["hola"], { provider: geminiProvider({ client: quota.client }) })).rejects.toMatchObject({ status: 429 });
+    expect(quota.generateContent).toHaveBeenCalledTimes(3);
+  });
+
+  it("no cambia de modelo ante errores que no son de saturación", async () => {
+    const { client, generateContent } = fakeGemini();
+    generateContent.mockImplementation(async () => {
+      throw Object.assign(new Error("API key not valid"), { status: 400 });
+    });
+    await expect(summarizePages(["hola"], { provider: geminiProvider({ client }) })).rejects.toMatchObject({ status: 400 });
+    expect(generateContent).toHaveBeenCalledTimes(1);
+  });
+
   it("rechaza respuestas bloqueadas, cortadas o con JSON inválido", async () => {
     const blocked = fakeGemini({ candidates: [{ finishReason: "SAFETY" }] });
     await expect(summarizePages(["hola"], { provider: geminiProvider({ client: blocked.client }) })).rejects.toMatchObject({ code: "refusal" });
