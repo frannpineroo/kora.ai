@@ -14,6 +14,7 @@ import {
 import type { Json } from "@kora/supabase";
 import { embedPendingChunks } from "@kora/worker/embed";
 import { NextResponse } from "next/server";
+import { requestT } from "@/i18n/request";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { ChatMessage, CitationSource, MessageMeta, TutorStreamEvent } from "@/lib/tutor-types";
@@ -44,17 +45,15 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * Devuelve un stream de eventos JSON, uno por línea (ver TutorStreamEvent).
  */
 export async function POST(request: Request) {
-  const supabase = await createClient();
+  const [supabase, t] = await Promise.all([createClient(), requestT()]);
+  const e = t.consultas.errors;
   const { data: auth } = await supabase.auth.getClaims();
   const userId = auth?.claims?.sub;
-  if (!userId) return NextResponse.json({ error: "Necesitás iniciar sesión." }, { status: 401 });
+  if (!userId) return NextResponse.json({ error: e.signIn }, { status: 401 });
 
   const admin = createAdminClient();
   if (!admin || !process.env.GEMINI_API_KEY) {
-    return NextResponse.json(
-      { error: "Las consultas todavía no están activadas en este servidor (faltan SUPABASE_SECRET_KEY o GEMINI_API_KEY)." },
-      { status: 503 },
-    );
+    return NextResponse.json({ error: e.notEnabled }, { status: 503 });
   }
 
   const body = (await request.json().catch(() => ({}))) as Body;
@@ -62,26 +61,26 @@ export async function POST(request: Request) {
   let question = (body.question ?? "").trim();
   const mode: TutorMode = body.mode === "general" ? "general" : "notes";
   const topicId = body.topicId && uuid.test(body.topicId) ? body.topicId : null;
-  if (!question && !regenerate) return NextResponse.json({ error: "Escribí una pregunta." }, { status: 400 });
+  if (!question && !regenerate) return NextResponse.json({ error: e.empty }, { status: 400 });
   if (question.length > MAX_QUESTION_CHARS) {
-    return NextResponse.json({ error: `La pregunta es muy larga (máximo ${MAX_QUESTION_CHARS} caracteres).` }, { status: 400 });
+    return NextResponse.json({ error: e.tooLong(MAX_QUESTION_CHARS) }, { status: 400 });
   }
 
   // Conversación existente (RLS: solo las propias) o una nueva en la materia.
   let conversation: { id: string; subject_id: string | null; title: string | null } | null = null;
   if (body.conversationId) {
-    if (!uuid.test(body.conversationId)) return NextResponse.json({ error: "Consulta inválida." }, { status: 400 });
+    if (!uuid.test(body.conversationId)) return NextResponse.json({ error: e.invalid }, { status: 400 });
     const { data } = await supabase
       .from("conversations")
       .select("id, subject_id, title")
       .eq("id", body.conversationId)
       .eq("kind", "ai_tutor")
       .maybeSingle();
-    if (!data?.subject_id) return NextResponse.json({ error: "No encontré esa consulta." }, { status: 404 });
+    if (!data?.subject_id) return NextResponse.json({ error: e.convNotFound }, { status: 404 });
     conversation = data;
   }
   const subjectId = conversation?.subject_id ?? body.subjectId;
-  if (!subjectId || !uuid.test(subjectId)) return NextResponse.json({ error: "Elegí una materia." }, { status: 400 });
+  if (!subjectId || !uuid.test(subjectId)) return NextResponse.json({ error: e.pickSubject }, { status: 400 });
 
   const [{ data: subject }, { data: topic }, { count: recent }] = await Promise.all([
     supabase.from("subjects").select("id, name").eq("id", subjectId).maybeSingle(),
@@ -94,12 +93,9 @@ export async function POST(request: Request) {
       .eq("sender_id", userId)
       .gte("created_at", new Date(Date.now() - 3600_000).toISOString()),
   ]);
-  if (!subject) return NextResponse.json({ error: "No encontré esa materia." }, { status: 404 });
+  if (!subject) return NextResponse.json({ error: e.subjectNotFound }, { status: 404 });
   if ((recent ?? 0) >= MAX_QUESTIONS_PER_HOUR) {
-    return NextResponse.json(
-      { error: "Hiciste muchas preguntas en la última hora. Esperá unos minutos y seguí." },
-      { status: 429 },
-    );
+    return NextResponse.json({ error: e.rateLimited }, { status: 429 });
   }
 
   const encoder = new TextEncoder();
@@ -114,9 +110,9 @@ export async function POST(request: Request) {
       };
       try {
         await answer(send);
-      } catch (e) {
-        console.error("Consulta con IA falló:", e);
-        send({ type: "error", message: friendlyError(e) });
+      } catch (err) {
+        console.error("Consulta con IA falló:", err);
+        send({ type: "error", message: friendlyError(err) });
       } finally {
         try {
           controller.close();
@@ -225,7 +221,7 @@ export async function POST(request: Request) {
     send({ type: "sources", sources: citationSources, searched: sources.length });
 
     // 4. Respuesta.
-    const scopeLabel = topic ? `el tema «${topic.title}»` : "toda la materia";
+    const scopeLabel = topic ? t.consultas.promptScopeTopic(topic.title) : t.consultas.promptScopeWhole;
     let text = "";
     let notFound = false;
     let model: string | undefined;
@@ -233,7 +229,7 @@ export async function POST(request: Request) {
 
     if (!sources.length && mode === "notes") {
       notFound = true;
-      text = `No encontré nada sobre esto en tus apuntes de ${topic ? `«${topic.title}»` : subject!.name}.`;
+      text = t.consultas.cannedNotFound(topic ? `«${topic.title}»` : subject!.name);
       send({ type: "not_found" });
       send({ type: "delta", text });
     } else {
@@ -301,6 +297,13 @@ export async function POST(request: Request) {
     if (!stopped) send({ type: "done", message });
   }
 
+  function friendlyError(err: unknown): string {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/\b429\b|RESOURCE_EXHAUSTED|quota/i.test(msg)) return e.quota;
+    if (/\b50[0-4]\b|UNAVAILABLE|overloaded|high demand/i.test(msg)) return e.overloaded;
+    return e.failed;
+  }
+
   return new Response(stream, {
     headers: {
       "Content-Type": "application/x-ndjson; charset=utf-8",
@@ -308,15 +311,4 @@ export async function POST(request: Request) {
       "X-Accel-Buffering": "no",
     },
   });
-}
-
-function friendlyError(e: unknown): string {
-  const msg = e instanceof Error ? e.message : String(e);
-  if (/\b429\b|RESOURCE_EXHAUSTED|quota/i.test(msg)) {
-    return "Se agotó por un rato la cuota gratis de IA. Probá de nuevo en unos minutos.";
-  }
-  if (/\b50[0-4]\b|UNAVAILABLE|overloaded|high demand/i.test(msg)) {
-    return "El servicio de IA está saturado en este momento. Probá de nuevo en un minuto.";
-  }
-  return "No pude responder esta vez. Probá de nuevo.";
 }

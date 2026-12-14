@@ -5,6 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { getNeighborChunk, getSourceContext, type SourceContext } from "@/app/consultas/actions";
 import { Skeleton } from "@/components/ui/feedback";
 import { CloseIcon } from "@/components/ui/icons";
+import { useT } from "@/i18n/client";
 import type { AnswerStatus, CitationSource } from "@/lib/tutor-types";
 
 /**
@@ -28,6 +29,8 @@ export function SourcesPanel({
   /** Solo en pantallas chicas, donde el panel es un cajón. */
   onClose?: () => void;
 }) {
+  const c = useT().consultas;
+  const p = c.panel;
   if (openChunk !== null) {
     return <SourceDetail key={openChunk} chunkId={openChunk} onBack={() => onOpenChunk(null)} onNavigate={onOpenChunk} onClose={onClose} />;
   }
@@ -35,16 +38,16 @@ export function SourcesPanel({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-7">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-[22px] font-normal">Fuentes</h2>
+        <h2 className="font-display text-[22px] font-normal">{c.sources}</h2>
         <span className="text-[13px] text-muted">
-          {sources.length === 1 ? "1 fragmento" : sources.length ? `${sources.length} fragmentos` : ""}
+          {p.fragments(sources.length)}
         </span>
         {onClose && <CloseButton onClose={onClose} />}
       </div>
 
       {searching && !sources.length ? (
         <div className="flex flex-col gap-3" aria-busy="true">
-          <span className="sr-only">Buscando en tus apuntes…</span>
+          <span className="sr-only">{p.searching}</span>
           <Skeleton className="h-[132px] rounded-[20px]" />
           <Skeleton className="h-[108px] rounded-[20px]" />
         </div>
@@ -68,7 +71,7 @@ export function SourcesPanel({
                   «{s.quote}»
                 </span>
                 <span className="text-[13px] font-semibold text-accent-text opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                  Leer en contexto →
+                  {p.readInContext}
                 </span>
               </button>
             </li>
@@ -76,11 +79,7 @@ export function SourcesPanel({
         </ul>
       ) : (
         <p className="rounded-[20px] border border-dashed border-line-strong px-5 py-6 text-center text-sm text-muted">
-          {status === "general"
-            ? "Esta explicación no sale de tus apuntes."
-            : status === "not_found"
-              ? "No encontré fragmentos que respondan esto."
-              : "Cuando kora responda, acá vas a ver de qué parte de tus PDFs sale cada dato."}
+          {status === "general" ? p.emptyGeneral : status === "not_found" ? p.emptyNotFound : p.emptyDefault}
         </p>
       )}
     </div>
@@ -98,6 +97,7 @@ function SourceDetail({
   onNavigate: (chunkId: number) => void;
   onClose?: () => void;
 }) {
+  const p = useT().consultas.panel;
   const [ctx, setCtx] = useState<SourceContext | null | undefined>(undefined);
   const [moving, startMoving] = useTransition();
 
@@ -123,7 +123,7 @@ function SourceDetail({
         <button
           type="button"
           onClick={onBack}
-          aria-label="Volver a las fuentes"
+          aria-label={p.back}
           className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line-strong text-fg transition-colors hover:bg-hover"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -135,7 +135,7 @@ function SourceDetail({
             <>
               <span className="truncate text-sm font-medium">{ctx.materialTitle}</span>
               <span className="text-xs text-muted">
-                {focus?.page ? `Página ${focus.page}${ctx.pageCount ? ` de ${ctx.pageCount}` : ""}` : "Fragmento"}
+                {focus?.page ? p.pageOf(focus.page, ctx.pageCount) : p.fragment}
               </span>
             </>
           ) : (
@@ -148,13 +148,13 @@ function SourceDetail({
       <div className="min-h-0 flex-1 overflow-y-auto rounded-2xl bg-[#f4f1ea] px-7 py-8 text-[#1d2330] shadow-pop">
         {ctx === undefined ? (
           <div className="flex flex-col gap-3" aria-busy="true">
-            <span className="sr-only">Cargando la página…</span>
+            <span className="sr-only">{p.loadingPage}</span>
             {[100, 92, 96, 70, 88].map((w, i) => (
               <span key={i} className="h-3 rounded-full bg-[#e4ded2]" style={{ width: `${w}%` }} />
             ))}
           </div>
         ) : ctx === null ? (
-          <p className="font-display text-sm">No pude abrir este fragmento. Puede que el PDF se haya borrado.</p>
+          <p className="font-display text-sm">{p.openFailed}</p>
         ) : (
           <div className="flex flex-col gap-4 font-display text-[13.5px] leading-[1.7]">
             {ctx.chunks.map((c) => (
@@ -184,27 +184,27 @@ function SourceDetail({
               onClick={() => go(-1)}
               className="h-9 shrink-0 whitespace-nowrap rounded-full border border-line-strong px-3.5 font-medium text-fg transition-colors hover:bg-hover disabled:opacity-40"
             >
-              ← Anterior
+              {p.prev}
             </button>
-            <span className="min-w-0 text-center text-xs leading-snug">Resaltado: lo que usé</span>
+            <span className="min-w-0 text-center text-xs leading-snug">{p.highlighted}</span>
             <button
               type="button"
               disabled={!ctx.hasNext || moving}
               onClick={() => go(1)}
               className="h-9 shrink-0 whitespace-nowrap rounded-full border border-line-strong px-3.5 font-medium text-fg transition-colors hover:bg-hover disabled:opacity-40"
             >
-              Siguiente →
+              {p.next}
             </button>
           </div>
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-[13px] font-semibold">
             {ctx.pdfUrl && (
               <a href={ctx.pdfUrl} target="_blank" rel="noreferrer" className="text-accent-text hover:underline">
-                Abrir el PDF{focus?.page ? ` en la página ${focus.page}` : ""} ↗
+                {p.openPdf(focus?.page)}
               </a>
             )}
             {ctx.topicId && (
               <Link href={`/temas/${ctx.topicId}?pdf=${ctx.materialId}`} className="text-accent-text hover:underline">
-                Ver el resumen
+                {p.viewSummary}
               </Link>
             )}
           </div>
@@ -215,11 +215,12 @@ function SourceDetail({
 }
 
 function CloseButton({ onClose }: { onClose: () => void }) {
+  const p = useT().consultas.panel;
   return (
     <button
       type="button"
       onClick={onClose}
-      aria-label="Cerrar fuentes"
+      aria-label={p.close}
       className="ml-auto inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-hover hover:text-fg"
     >
       <CloseIcon />

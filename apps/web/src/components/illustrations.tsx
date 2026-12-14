@@ -1,8 +1,13 @@
+"use client";
+
+import { useT } from "@/i18n/client";
+
 /** Ilustraciones planas para estados vacíos. Usan los tokens, así se adaptan a claro y oscuro. */
 
-export function NotesIllustration({ label = "Carpeta con hojas de apuntes" }: { label?: string }) {
+export function NotesIllustration({ label }: { label?: string }) {
+  const t = useT();
   return (
-    <svg width="240" height="160" viewBox="0 0 240 160" role="img" aria-label={label}>
+    <svg width="240" height="160" viewBox="0 0 240 160" role="img" aria-label={label ?? t.illustrations.notes}>
       <ellipse cx="120" cy="146" rx="92" ry="8" style={{ fill: "var(--sidebar)" }} />
       <rect x="44" y="40" width="110" height="96" rx="12" style={{ fill: "var(--hover)" }} />
       <path d="M44 52a12 12 0 0 1 12-12h28l10 10h48a12 12 0 0 1 12 12H44z" style={{ fill: "var(--line-strong)" }} />
@@ -25,8 +30,9 @@ export function NotesIllustration({ label = "Carpeta con hojas de apuntes" }: { 
 }
 
 export function ShelfIllustration() {
+  const t = useT();
   return (
-    <svg width="260" height="160" viewBox="0 0 260 160" role="img" aria-label="Estante con libros de colores">
+    <svg width="260" height="160" viewBox="0 0 260 160" role="img" aria-label={t.illustrations.shelf}>
       <ellipse cx="130" cy="146" rx="110" ry="8" style={{ fill: "var(--sidebar)" }} />
       <rect x="40" y="128" width="180" height="10" rx="5" style={{ fill: "var(--line-strong)" }} />
       <rect x="58" y="50" width="26" height="78" rx="6" data-subject="celeste" style={{ fill: "var(--s)" }} />
@@ -43,8 +49,9 @@ export function ShelfIllustration() {
 }
 
 export function UploadIllustration() {
+  const t = useT();
   return (
-    <svg width="220" height="150" viewBox="0 0 220 150" role="img" aria-label="Hoja subiendo hacia una nube">
+    <svg width="220" height="150" viewBox="0 0 220 150" role="img" aria-label={t.illustrations.upload}>
       <ellipse cx="110" cy="138" rx="80" ry="7" style={{ fill: "var(--sidebar)" }} />
       <rect x="66" y="30" width="88" height="104" rx="12" style={{ fill: "var(--hover)" }} />
       <rect x="80" y="48" width="48" height="6" rx="3" style={{ fill: "var(--line-strong)" }} />

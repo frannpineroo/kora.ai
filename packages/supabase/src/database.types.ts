@@ -335,14 +335,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "account_type": Database["public"]['Enums']["account_type"],"avatar_url": string | null,"created_at": string,"full_name": string,"id": string,"locale": string,"updated_at": string
+                    "account_type": Database["public"]['Enums']["account_type"],"avatar_url": string | null,"created_at": string,"full_name": string,"id": string,"locale": string,"summary_language": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_type"?: Database["public"]['Enums']["account_type"],"avatar_url"?: string | null,"created_at"?: string,"full_name"?: string,"id": string,"locale"?: string,"updated_at"?: string
+                    "account_type"?: Database["public"]['Enums']["account_type"],"avatar_url"?: string | null,"created_at"?: string,"full_name"?: string,"id": string,"locale"?: string,"summary_language"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "account_type"?: Database["public"]['Enums']["account_type"],"avatar_url"?: string | null,"created_at"?: string,"full_name"?: string,"id"?: string,"locale"?: string,"updated_at"?: string
+                    "account_type"?: Database["public"]['Enums']["account_type"],"avatar_url"?: string | null,"created_at"?: string,"full_name"?: string,"id"?: string,"locale"?: string,"summary_language"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     

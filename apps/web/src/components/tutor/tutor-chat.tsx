@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { deleteConversation } from "@/app/consultas/actions";
 import { KoraMark } from "@/components/logo";
 import { Alert } from "@/components/ui/feedback";
+import { useT } from "@/i18n/client";
 import type { AnswerStatus, ChatMessage, CitationSource, MessageMeta, Readiness, TutorStreamEvent } from "@/lib/tutor-types";
 import { AnswerText } from "./answer-text";
 import { ReadinessBar, readinessSummary } from "./readiness";
@@ -45,6 +46,8 @@ export function TutorChat({
   enabled: boolean;
 }) {
   const router = useRouter();
+  const t = useT();
+  const c = t.consultas;
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [conv, setConv] = useState(conversation);
   const [topicId, setTopicId] = useState<string | null>(initialTopicId);
@@ -132,7 +135,7 @@ export function TutorChat({
       });
       if (!res.ok || !res.body) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(data?.error ?? "No pude enviar la pregunta. Probá de nuevo.");
+        throw new Error(data?.error ?? c.errors.sendFailed);
       }
 
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -178,7 +181,7 @@ export function TutorChat({
           }
         }
       }
-      if (!finished) throw new Error("Se cortó la conexión antes de terminar la respuesta.");
+      if (!finished) throw new Error(c.errors.cutOff);
       if (createdConversation) router.refresh();
     } catch (e) {
       const stopped = controller.signal.aborted;
@@ -194,7 +197,7 @@ export function TutorChat({
         setMessages((ms) => [...ms, { id: `tmp-a-${Date.now()}`, role: "assistant", body: p.text, meta, createdAt: new Date().toISOString() }]);
       }
       setPending(null);
-      if (!stopped) setError({ message: e instanceof Error ? e.message : "Algo salió mal.", canRetry: userSaved });
+      if (!stopped) setError({ message: e instanceof Error ? e.message : c.errors.generic, canRetry: userSaved });
       if (!userSaved && !stopped) {
         // La pregunta no llegó a guardarse: vuelve a la caja para reenviarla.
         setMessages((ms) => ms.slice(0, -1));
@@ -243,18 +246,18 @@ export function TutorChat({
       <section className="flex min-w-0 flex-1 flex-col">
         <header className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line px-5 py-4 sm:px-10 sm:py-5 lg:px-12">
           <div className="flex min-w-0 flex-1 basis-72 flex-col gap-1.5">
-            <nav aria-label="Ubicación" className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
+            <nav aria-label={t.common.breadcrumbs} className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
               <span aria-hidden="true" className="size-2.5 shrink-0 rounded-[3px] bg-s" />
               <Link href={`/materias/${subject.id}`} className="truncate transition-colors hover:text-fg">
                 {subject.name}
               </Link>
               <span aria-hidden="true" className="text-faint">/</span>
               <Link href="/consultas" className="transition-colors hover:text-fg">
-                Consultas
+                {t.nav.consultas}
               </Link>
             </nav>
             <h1 className="line-clamp-1 font-display text-[22px] font-normal leading-tight tracking-tight sm:line-clamp-2 sm:text-[30px]">
-              {conv?.title ?? "Consulta nueva"}
+              {conv?.title ?? c.newTitle}
             </h1>
           </div>
           <div className="flex items-center gap-2">
@@ -265,14 +268,14 @@ export function TutorChat({
                   onClick={() => setDrawer(true)}
                   className="inline-flex h-10 items-center rounded-full border border-line-strong px-4 text-sm font-medium transition-colors hover:bg-hover xl:hidden"
                 >
-                  Fuentes
+                  {c.sources}
                 </button>
                 <button
                   type="button"
-                  aria-label="Borrar esta consulta"
-                  title="Borrar esta consulta"
+                  aria-label={c.deleteLabel}
+                  title={c.deleteLabel}
                   onClick={() => {
-                    if (window.confirm("¿Borrar esta consulta? No se puede deshacer.")) void deleteConversation(conv.id, "/consultas");
+                    if (window.confirm(c.deleteConfirm)) void deleteConversation(conv.id, "/consultas");
                   }}
                   className="inline-flex size-10 items-center justify-center rounded-full text-muted transition-colors hover:bg-hover hover:text-danger-text"
                 >
@@ -282,11 +285,11 @@ export function TutorChat({
                 </button>
                 <Link
                   href={`/consultas/nueva?materia=${subject.id}${topicId ? `&tema=${topicId}` : ""}`}
-                  aria-label="Nueva consulta"
+                  aria-label={c.newConsulta}
                   className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-3.5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover sm:px-[18px]"
                 >
                   <span aria-hidden="true" className="text-base leading-none">+</span>
-                  <span className="hidden sm:inline">Nueva consulta</span>
+                  <span className="hidden sm:inline">{c.newConsulta}</span>
                 </Link>
               </>
             )}
@@ -303,8 +306,8 @@ export function TutorChat({
         >
           <div className="mx-auto flex w-full max-w-[780px] flex-col gap-9 px-5 py-9 sm:px-10">
             {!enabled && (
-              <Alert tone="warn" title="Las consultas todavía no están activadas">
-                Falta cargar GEMINI_API_KEY y SUPABASE_SECRET_KEY en Vercel (Settings → Environment Variables) y volver a publicar.
+              <Alert tone="warn" title={c.notEnabledTitle}>
+                {c.notEnabledBody}
               </Alert>
             )}
 
@@ -351,7 +354,7 @@ export function TutorChat({
                           onClick={() => void ask({ regenerate: true })}
                           className="h-9 rounded-full bg-accent px-4 text-sm font-semibold text-accent-fg hover:bg-accent-hover"
                         >
-                          Reintentar
+                          {t.common.retry}
                         </button>
                       ) : undefined
                     }
@@ -365,20 +368,20 @@ export function TutorChat({
         <form onSubmit={onSubmit} className="mx-auto w-full max-w-[780px] px-5 pb-5 sm:px-10 sm:pb-7">
           {!empty && summary.pending > 0 && (
             <p className="mb-2.5 text-center text-xs text-muted">
-              Todavía estoy leyendo {summary.pending === 1 ? "1 PDF" : `${summary.pending} PDFs`}; entran en las próximas respuestas.
+              {c.stillReading(summary.pending)}
             </p>
           )}
           <div className="flex items-end gap-2 rounded-[28px] border border-line-strong bg-surface py-2.5 pl-3 pr-2.5 shadow-pop transition-colors focus-within:border-accent">
             {topics.length > 0 && (
               <label className="relative mb-0.5 flex h-10 shrink-0 items-center">
-                <span className="sr-only">Buscar en</span>
+                <span className="sr-only">{c.scopeLabel}</span>
                 <select
                   value={topicId ?? ""}
                   onChange={(e) => setTopicId(e.target.value || null)}
                   disabled={busy}
                   className="h-10 max-w-[112px] appearance-none truncate rounded-full [field-sizing:content] bg-subtle py-0 pl-3.5 pr-8 text-[13px] font-medium text-fg-soft outline-none transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent sm:max-w-[220px]"
                 >
-                  <option value="">Toda la materia</option>
+                  <option value="">{c.wholeSubject}</option>
                   {topics.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.title}
@@ -391,7 +394,7 @@ export function TutorChat({
               </label>
             )}
             <label className="flex min-w-0 flex-1">
-              <span className="sr-only">Tu pregunta</span>
+              <span className="sr-only">{c.questionLabel}</span>
               <textarea
                 ref={inputRef}
                 rows={1}
@@ -408,7 +411,7 @@ export function TutorChat({
                 // El foco se marca en todo el recuadro (focus-within), no en el textarea.
                 style={{ outline: "none" }}
                 placeholder={
-                  noPdfs ? "Subí un PDF a esta materia para empezar a preguntar" : empty ? `Preguntá lo que quieras sobre ${subject.name}…` : "Seguí preguntando…"
+                  noPdfs ? c.placeholderNoPdfs : empty ? c.placeholderFirst(subject.name) : c.placeholderFollow
                 }
                 className="max-h-[200px] min-h-[44px] w-full resize-none bg-transparent px-2 py-[10px] text-[15px] leading-normal text-fg outline-none placeholder:truncate placeholder:text-faint focus-visible:outline-none disabled:cursor-not-allowed"
               />
@@ -417,8 +420,8 @@ export function TutorChat({
               <button
                 type="button"
                 onClick={() => abortRef.current?.abort()}
-                aria-label="Detener la respuesta"
-                title="Detener"
+                aria-label={c.stopLabel}
+                title={c.stop}
                 className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-line-strong text-fg transition-colors hover:bg-hover"
               >
                 <span aria-hidden="true" className="size-3 rounded-[3px] bg-current" />
@@ -426,7 +429,7 @@ export function TutorChat({
             ) : (
               <button
                 type="submit"
-                aria-label="Enviar"
+                aria-label={c.send}
                 disabled={!draft.trim() || !canAsk}
                 className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-fg transition-colors hover:bg-accent-hover disabled:bg-hover disabled:text-faint"
               >
@@ -437,15 +440,13 @@ export function TutorChat({
             )}
           </div>
           <p className="mt-2.5 hidden text-center text-xs text-faint sm:block">
-            {empty
-              ? "Enter para enviar · Shift + Enter para otra línea"
-              : "kora responde con tus PDFs de esta materia y te muestra de qué página sale cada dato."}
+            {empty ? c.hintEnter : c.hintSources}
           </p>
         </form>
       </section>
 
       {!empty && (
-        <aside aria-label="Fuentes" className="hidden w-[380px] shrink-0 flex-col border-l border-line bg-sidebar xl:flex">
+        <aside aria-label={c.sources} className="hidden w-[380px] shrink-0 flex-col border-l border-line bg-sidebar xl:flex">
           {panel()}
         </aside>
       )}
@@ -454,7 +455,7 @@ export function TutorChat({
       {drawer && !empty && (
         <div className="fixed inset-0 z-50 flex justify-end xl:hidden">
           <div className="absolute inset-0 bg-[var(--overlay)]" onClick={() => setDrawer(false)} aria-hidden="true" />
-          <aside aria-label="Fuentes" className="relative flex h-full w-full max-w-[420px] animate-pop flex-col bg-sidebar shadow-pop">
+          <aside aria-label={c.sources} className="relative flex h-full w-full max-w-[420px] animate-pop flex-col bg-sidebar shadow-pop">
             {panel(() => setDrawer(false))}
           </aside>
         </div>
@@ -501,14 +502,15 @@ function Answer({
   const sources = meta?.sources ?? [];
   const pdfs = new Set(sources.map((s) => s.materialId)).size;
   const [copied, setCopied] = useState(false);
+  const c = useT().consultas;
 
   if (status === "not_found") {
     return (
-      <article className="flex gap-4" aria-label="Respuesta de kora">
+      <article className="flex gap-4" aria-label={c.answerLabel}>
         <Avatar />
         <div className="flex min-w-0 flex-1 flex-col gap-3.5 rounded-[22px] border border-warn-line bg-warn-soft px-5 py-[18px]">
           <span className="text-xs font-semibold text-warn-text">
-            No está en tus apuntes{scopeTitle ? ` de «${scopeTitle}»` : ""}
+            {c.notInNotes(scopeTitle)}
           </span>
           <AnswerText text={message.body} sources={sources} onCite={onCite} lead={false} />
           {isLast && (
@@ -520,7 +522,7 @@ function Answer({
                   onClick={() => onRetry({ topicId: null })}
                   className="h-9 rounded-full bg-accent px-4 text-[13px] font-semibold text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
                 >
-                  Buscar en toda la materia
+                  {c.searchWhole}
                 </button>
               )}
               <button
@@ -529,7 +531,7 @@ function Answer({
                 onClick={() => onRetry({ mode: "general", topicId: meta?.topicId ?? null })}
                 className="h-9 rounded-full border border-line-strong px-4 text-[13px] font-medium text-fg transition-colors hover:bg-hover disabled:opacity-50"
               >
-                Explicármelo igual, sin mis apuntes
+                {c.explainAnyway}
               </button>
             </div>
           )}
@@ -539,20 +541,20 @@ function Answer({
   }
 
   return (
-    <article className="flex gap-4" aria-label="Respuesta de kora">
+    <article className="flex gap-4" aria-label={c.answerLabel}>
       <Avatar />
       <div className="flex min-w-0 flex-1 flex-col gap-3.5">
         {status === "general" && (
           <span className="w-fit rounded-full bg-info-soft px-3 py-1 text-xs font-semibold text-info-text">
-            Explicación general · no sale de tus apuntes
+            {c.generalBadge}
           </span>
         )}
         <AnswerText text={message.body} sources={sources} onCite={onCite} />
         <div className="flex flex-wrap items-center gap-2 pt-1 text-[13px] text-muted">
-          {meta?.stopped && <span className="text-faint">Respuesta detenida ·</span>}
+          {meta?.stopped && <span className="text-faint">{c.stopped}</span>}
           {pdfs > 0 && (
             <>
-              <span>Sale de {pdfs === 1 ? "1 PDF" : `${pdfs} PDFs`}</span>
+              <span>{c.fromPdfs(pdfs)}</span>
               <span aria-hidden="true" className="text-line-strong">
                 ·
               </span>
@@ -566,15 +568,15 @@ function Answer({
               });
             }}
           >
-            {copied ? "Copiado" : "Copiar"}
+            {copied ? c.copied : c.copy}
           </ActionPill>
           {isLast && (
             <>
               <ActionPill disabled={disabled} onClick={() => onRetry({ mode: status === "general" ? "general" : "notes", topicId: meta?.topicId ?? null })}>
-                Responder de nuevo
+                {c.regenerate}
               </ActionPill>
-              <ActionPill disabled={disabled} onClick={() => onAsk("Explicalo más simple, con un ejemplo.")}>
-                Explicalo más simple
+              <ActionPill disabled={disabled} onClick={() => onAsk(c.simplerPrompt)}>
+                {c.simpler}
               </ActionPill>
             </>
           )}
@@ -598,18 +600,19 @@ function ActionPill({ children, onClick, disabled }: { children: React.ReactNode
 }
 
 function PendingAnswer({ pending, onCite }: { pending: Pending; onCite: (s: CitationSource) => void }) {
+  const c = useT().consultas;
   const pdfs = new Set(pending.sources.map((s) => s.materialId)).size;
   const steps: { label: string; active: boolean }[] = [];
-  if (pending.step === "reading") steps.push({ label: "Preparando tus PDFs nuevos", active: true });
-  if (pending.step === "sending" || pending.step === "searching") steps.push({ label: "Buscando en tus apuntes", active: true });
+  if (pending.step === "reading") steps.push({ label: c.stepReading, active: true });
+  if (pending.step === "sending" || pending.step === "searching") steps.push({ label: c.stepSearching, active: true });
   if (pending.step === "writing" || pending.sources.length) {
-    steps.push({ label: pdfs ? `Busqué en ${pdfs === 1 ? "1 PDF" : `${pdfs} PDFs`}` : "Busqué en tus apuntes", active: false });
-    if (pending.sources.length) steps.push({ label: `${pending.sources.length} fragmentos útiles`, active: false });
+    steps.push({ label: c.searchedIn(pdfs), active: false });
+    if (pending.sources.length) steps.push({ label: c.usefulFragments(pending.sources.length), active: false });
   }
-  if (pending.step === "writing") steps.push({ label: "Escribiendo", active: true });
+  if (pending.step === "writing") steps.push({ label: c.stepWriting, active: true });
 
   return (
-    <article className="flex gap-4" aria-label="kora está respondiendo" aria-busy="true">
+    <article className="flex gap-4" aria-label={c.answeringLabel} aria-busy="true">
       <Avatar />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap gap-2 text-[13px]" role="status">
@@ -665,6 +668,7 @@ function EmptyChat({
   onPick: (s: TutorSuggestion) => void;
   disabled: boolean;
 }) {
+  const c = useT().consultas;
   return (
     <div className="flex flex-col gap-9 pt-4 sm:pt-10">
       <div className="flex flex-col items-center gap-4 text-center">
@@ -675,20 +679,20 @@ function EmptyChat({
           {subjectName}
           {scopeTitle ? ` · ${scopeTitle}` : ""}
         </span>
-        <h2 className="font-display text-[36px] font-normal leading-[1.1] tracking-tight sm:text-[44px]">¿Qué querés entender hoy?</h2>
+        <h2 className="font-display text-[36px] font-normal leading-[1.1] tracking-tight sm:text-[44px]">{c.heroTitle}</h2>
         <p className="max-w-[520px] leading-relaxed text-muted">
-          Preguntá con tus palabras. Busco en tus PDFs de la materia y te muestro la página exacta de donde sale cada respuesta.
+          {c.heroBody}
         </p>
       </div>
 
       {noPdfs ? (
         <div className="flex flex-col items-center gap-4 rounded-[24px] border border-dashed border-line-strong px-6 py-8 text-center">
-          <p className="max-w-md text-sm text-muted">Esta materia todavía no tiene PDFs. Subí tus apuntes en un tema y vas a poder preguntarme sobre ellos.</p>
+          <p className="max-w-md text-sm text-muted">{c.noPdfsBody}</p>
           <Link
             href={`/materias/${subjectId}`}
             className="inline-flex h-10 items-center rounded-full bg-accent px-5 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
           >
-            Ir a la materia
+            {c.goToSubject}
           </Link>
         </div>
       ) : (

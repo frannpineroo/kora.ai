@@ -11,6 +11,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { ArrowRightIcon, CheckIcon, ChatIcon, FolderIcon, SparkIcon } from "@/components/ui/icons";
 import { WelcomeTour } from "@/components/welcome-tour";
+import type { Dictionary } from "@/i18n/dictionaries";
+import { getT } from "@/i18n/server";
 import { getSessionUser } from "@/lib/auth";
 import { subjectColor } from "@/lib/subject-color";
 
@@ -25,8 +27,8 @@ export default function Home() {
 const MAIN = "flex w-full flex-1 flex-col gap-10 px-5 py-8 sm:px-10 lg:px-14 lg:py-10";
 
 async function HomeContent() {
-  const { user, supabase } = await getSessionUser();
-  if (!user) return <Landing />;
+  const [{ user, supabase }, t] = await Promise.all([getSessionUser(), getT()]);
+  if (!user) return <Landing t={t} />;
 
   const [{ data: subjects }, { data: latest }, { count: readyCount }, { count: materialCount }] = await Promise.all([
     supabase
@@ -55,12 +57,8 @@ async function HomeContent() {
   const list = subjects ?? [];
   const firstName = user.name?.split(/\s+/)[0];
   const topicTotal = list.reduce((n, s) => n + (s.topics[0]?.count ?? 0), 0);
-  const steps = [
-    { label: "Crear una materia", hint: "El lugar de cada cursada", done: list.length > 0 },
-    { label: "Armar un tema", hint: "Una unidad o un parcial", done: topicTotal > 0 },
-    { label: "Subir tu primer PDF", hint: "Apuntes, papers o filminas", done: (materialCount ?? 0) > 0 },
-    { label: "Leer tu primer resumen", hint: "Idea central y repaso", done: (readyCount ?? 0) > 0 },
-  ];
+  const done = [list.length > 0, topicTotal > 0, (materialCount ?? 0) > 0, (readyCount ?? 0) > 0];
+  const steps = t.home.steps.map((s, i) => ({ ...s, done: done[i] }));
   const doneCount = steps.filter((s) => s.done).length;
   const summary = latest?.content as SummaryContent | undefined;
 
@@ -78,11 +76,12 @@ async function HomeContent() {
           <ContinueCard
             topicId={latest.topic_id}
             materialId={latest.material_id}
-            title={summary.summary.titulo || latest.materials?.title || "Tu último resumen"}
+            title={summary.summary.titulo || latest.materials?.title || t.home.lastSummary}
             idea={summary.summary.idea_central}
             questions={summary.summary.preguntas_repaso.length}
             subject={latest.subjects}
             topicTitle={latest.topics?.title}
+            t={t}
           />
         ) : (
           <section className="flex flex-col items-center gap-6 rounded-[28px] border border-line bg-surface p-8 sm:flex-row sm:p-10">
@@ -90,38 +89,38 @@ async function HomeContent() {
               <UploadIllustration />
             </div>
             <div className="flex flex-col gap-3 text-center sm:text-left">
-              <p className="text-[13px] font-semibold text-accent-text">Tu primer resumen</p>
+              <p className="text-[13px] font-semibold text-accent-text">{t.home.firstSummaryEyebrow}</p>
               <h2 className="font-display text-[28px] leading-tight tracking-tight">
-                Subí un PDF y kora lo convierte en material para estudiar
+                {t.home.firstSummaryTitle}
               </h2>
               <p className="max-w-lg text-[15px] text-muted">
-                Idea central, puntos clave, glosario y preguntas de repaso, con las páginas de donde sale cada cosa.
+                {t.home.firstSummaryBody}
               </p>
             </div>
           </section>
         )}
 
-        {doneCount < steps.length && <GettingStarted steps={steps} doneCount={doneCount} />}
+        {doneCount < steps.length && <GettingStarted steps={steps} doneCount={doneCount} t={t} />}
       </div>
 
       <section aria-labelledby="tus-materias" className="flex flex-col gap-5">
         <div className="flex items-baseline justify-between gap-4">
           <h2 id="tus-materias" className="font-display text-[28px] tracking-tight">
-            Tus materias
+            {t.home.yourSubjects}
           </h2>
           {list.length > 0 && (
             <Link href="/materias" className="text-sm font-medium text-muted transition-colors hover:text-fg">
-              Ver todas
+              {t.home.seeAll}
             </Link>
           )}
         </div>
         {list.length === 0 ? (
           <EmptyState
             illustration={<ShelfIllustration />}
-            title="Todavía no tenés materias"
-            action={<NewSubjectButton label="Crear mi primera materia" />}
+            title={t.subjects.emptyTitle}
+            action={<NewSubjectButton label={t.newSubject.createFirst} />}
           >
-            Cada materia tiene su color, sus temas y sus apuntes. Empezá por la que estés cursando ahora.
+            {t.home.emptyBody}
           </EmptyState>
         ) : (
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
@@ -154,6 +153,7 @@ function ContinueCard({
   questions,
   subject,
   topicTitle,
+  t,
 }: {
   topicId: string | null;
   materialId: string | null;
@@ -162,6 +162,7 @@ function ContinueCard({
   questions: number;
   subject: { id: string; name: string; color: string | null } | null;
   topicTitle?: string;
+  t: Dictionary;
 }) {
   const color = subject ? subjectColor(subject.id, subject.color) : "celeste";
   const href = topicId ? `/temas/${topicId}${materialId ? `?pdf=${materialId}` : ""}` : "/materias";
@@ -173,7 +174,7 @@ function ContinueCard({
     >
       <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-s" />
       <p className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-        <span className="font-semibold text-accent-text">Seguir estudiando</span>
+        <span className="font-semibold text-accent-text">{t.home.keepStudying}</span>
         {subject && (
           <>
             <span aria-hidden="true">·</span>
@@ -195,20 +196,20 @@ function ContinueCard({
       </h2>
       {idea && (
         <blockquote className="rounded-[20px] border-l-[3px] border-accent bg-quote px-6 py-5">
-          <p className="mb-1.5 text-xs font-semibold text-accent-text">Idea central</p>
+          <p className="mb-1.5 text-xs font-semibold text-accent-text">{t.summary.centralIdea}</p>
           <p className="font-display text-lg leading-snug">{idea}</p>
         </blockquote>
       )}
       <div className="flex flex-wrap gap-3">
         <ButtonLink href={href} variant="primary">
-          Seguir leyendo
+          {t.home.keepReading}
         </ButtonLink>
         {questions > 0 && topicId && (
           <ButtonLink
             href={`/temas/${topicId}?${materialId ? `pdf=${materialId}&` : ""}vista=preguntas`}
             variant="secondary"
           >
-            {questions === 1 ? "1 pregunta de repaso" : `${questions} preguntas de repaso`}
+            {t.home.reviewQuestions(questions)}
           </ButtonLink>
         )}
       </div>
@@ -219,9 +220,11 @@ function ContinueCard({
 function GettingStarted({
   steps,
   doneCount,
+  t,
 }: {
   steps: { label: string; hint: string; done: boolean }[];
   doneCount: number;
+  t: Dictionary;
 }) {
   const pct = Math.round((doneCount / steps.length) * 100);
   const next = steps.findIndex((s) => !s.done);
@@ -237,7 +240,7 @@ function GettingStarted({
           aria-valuemin={0}
           aria-valuemax={steps.length}
           aria-valuenow={doneCount}
-          aria-label="Avance de primeros pasos"
+          aria-label={t.home.progressLabel}
           className="relative grid size-14 shrink-0 place-items-center rounded-full"
           style={{ background: `conic-gradient(var(--accent) ${pct}%, var(--hover) 0)` }}
         >
@@ -247,9 +250,9 @@ function GettingStarted({
         </div>
         <div className="flex flex-col">
           <h2 id="primeros-pasos" className="font-display text-[22px] leading-tight">
-            Primeros pasos
+            {t.home.gettingStarted}
           </h2>
-          <p className="text-[13px] text-muted">Cuatro pasos para arrancar</p>
+          <p className="text-[13px] text-muted">{t.home.gettingStartedHint}</p>
         </div>
       </div>
       <ol className="flex flex-col gap-1">
@@ -273,7 +276,7 @@ function GettingStarted({
             )}
             <span className="flex min-w-0 flex-col">
               <span className={`text-sm font-medium ${s.done ? "text-faint line-through" : ""}`}>
-                <span className="sr-only">{s.done ? "Hecho: " : "Pendiente: "}</span>
+                <span className="sr-only">{s.done ? t.home.done : t.home.pending}</span>
                 {s.label}
               </span>
               {i === next && <span className="text-xs text-muted">{s.hint}</span>}
@@ -285,61 +288,47 @@ function GettingStarted({
   );
 }
 
-const features = [
-  {
-    color: "celeste",
-    icon: <SparkIcon size={22} />,
-    title: "Resúmenes que se leen bien",
-    body: "Idea central, puntos clave, glosario y preguntas de repaso de cada PDF, con las páginas de donde sale todo.",
-  },
-  {
-    color: "turquesa",
-    icon: <FolderIcon size={22} />,
-    title: "Tu cursada en orden",
-    body: "Materias con su color, temas por unidad o por parcial, y tus apuntes siempre a mano.",
-  },
-  {
-    color: "arena",
-    icon: <ChatIcon size={22} />,
-    title: "Aulas con tus profes",
-    body: "Pronto: contenido publicado por la cátedra y consultas en tiempo real.",
-  },
+const FEATURES = [
+  { color: "celeste", icon: <SparkIcon size={22} /> },
+  { color: "turquesa", icon: <FolderIcon size={22} /> },
+  { color: "arena", icon: <ChatIcon size={22} /> },
 ] as const;
 
-function Landing() {
+function Landing({ t }: { t: Dictionary }) {
+  const l = t.landing;
   return (
     <div className="flex flex-1 flex-col">
-      <GuestHeader />
+      <GuestHeader t={t} />
       <main className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-20 px-5 pb-20 pt-10 sm:px-10 lg:pt-16">
         <section className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_440px]">
           <div className="flex flex-col gap-7">
-            <p className="text-[13px] font-semibold text-accent-text">Tu espacio de estudio con IA</p>
+            <p className="text-[13px] font-semibold text-accent-text">{l.eyebrow}</p>
             <h1 className="font-display text-[44px] font-normal leading-[1.04] tracking-tight sm:text-[64px]">
-              Tus apuntes de la facu, convertidos en <em className="text-accent-text">material para estudiar</em>.
+              {l.titleStart}
+              <em className="text-accent-text">{l.titleEmphasis}</em>
+              {l.titleEnd}
             </h1>
-            <p className="max-w-xl text-lg text-muted">
-              Subí tus PDFs, ordenalos por materia y tema, y repasá con resúmenes claros antes de cada parcial.
-            </p>
+            <p className="max-w-xl text-lg text-muted">{l.body}</p>
             <div className="flex flex-wrap gap-3">
               <ButtonLink href="/registro" variant="primary" icon={<ArrowRightIcon />} className="flex-row-reverse">
-                Crear cuenta gratis
+                {l.signupCta}
               </ButtonLink>
               <ButtonLink href="/ingresar" variant="secondary">
-                Ya tengo cuenta
+                {l.loginCta}
               </ButtonLink>
             </div>
           </div>
           <div className="hidden justify-center lg:flex">
-            <HeroArt />
+            <HeroArt t={t} />
           </div>
         </section>
 
         <ul className="grid gap-5 md:grid-cols-3">
-          {features.map((f) => (
-            <li key={f.title} data-subject={f.color} className="flex flex-col gap-4 rounded-[28px] border border-line bg-surface p-7">
+          {FEATURES.map((f, i) => (
+            <li key={f.color} data-subject={f.color} className="flex flex-col gap-4 rounded-[28px] border border-line bg-surface p-7">
               <span className="flex size-12 items-center justify-center rounded-2xl bg-s-cover text-s">{f.icon}</span>
-              <h2 className="font-display text-[22px] leading-tight">{f.title}</h2>
-              <p className="text-[15px] text-muted">{f.body}</p>
+              <h2 className="font-display text-[22px] leading-tight">{l.features[i].title}</h2>
+              <p className="text-[15px] text-muted">{l.features[i].body}</p>
             </li>
           ))}
         </ul>
@@ -351,7 +340,6 @@ function Landing() {
 function HomeSkeleton() {
   return (
     <main className={MAIN} aria-busy="true">
-      <span className="sr-only">Cargando…</span>
       <div className="flex flex-col gap-3">
         <Skeleton className="h-4 w-40" />
         <Skeleton className="h-12 w-80" />

@@ -2,11 +2,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ChatSkeleton } from "@/components/tutor/chat-skeleton";
 import { TutorChat } from "@/components/tutor/tutor-chat";
+import { getT } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { subjectColor } from "@/lib/subject-color";
 import { loadMessages, loadReadiness, loadSuggestions, loadTopics, tutorEnabled } from "@/lib/tutor-data";
 
-export default function ConsultaPage({ params }: PageProps<"/consultas/[conversationId]">) {
+export default function ConsultaPage({ params }: PageProps<"/[lang]/consultas/[conversationId]">) {
   return (
     <main className="flex min-w-0 flex-1 flex-col">
       <Suspense fallback={<ChatSkeleton />}>
@@ -16,10 +17,10 @@ export default function ConsultaPage({ params }: PageProps<"/consultas/[conversa
   );
 }
 
-async function Consulta({ params }: Pick<PageProps<"/consultas/[conversationId]">, "params">) {
+async function Consulta({ params }: Pick<PageProps<"/[lang]/consultas/[conversationId]">, "params">) {
   const { conversationId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(conversationId)) notFound();
-  const { supabase } = await requireUser();
+  const [{ supabase }, t] = await Promise.all([requireUser(), getT()]);
 
   const { data: conv } = await supabase
     .from("conversations")
@@ -38,7 +39,7 @@ async function Consulta({ params }: Pick<PageProps<"/consultas/[conversationId]"
   // Sigue con el alcance de la última respuesta (toda la materia o un tema).
   const lastTopic = [...messages].reverse().find((m) => m.meta)?.meta?.topicId ?? null;
   const topicId = topics.some((t) => t.id === lastTopic) ? lastTopic : null;
-  const suggestions = messages.length ? [] : await loadSuggestions(supabase, subject.id, topicId);
+  const suggestions = messages.length ? [] : await loadSuggestions(supabase, subject.id, topicId, t);
 
   return (
     <TutorChat
@@ -46,7 +47,7 @@ async function Consulta({ params }: Pick<PageProps<"/consultas/[conversationId]"
       subject={{ id: subject.id, name: subject.name, color: subjectColor(subject.id, subject.color) }}
       topics={topics}
       initialTopicId={topicId}
-      conversation={{ id: conv.id, title: conv.title ?? "Consulta" }}
+      conversation={{ id: conv.id, title: conv.title ?? t.consultas.untitled }}
       initialMessages={messages}
       suggestions={suggestions}
       initialReadiness={readiness}

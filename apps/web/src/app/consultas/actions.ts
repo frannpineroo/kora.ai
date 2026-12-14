@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { requestT } from "@/i18n/request";
 import { requireUser } from "@/lib/auth";
 
 export type SourceContext = {
@@ -83,10 +84,11 @@ export async function deleteConversation(id: string, goTo?: string) {
 
 export async function renameConversation(id: string, title: string): Promise<{ error?: string }> {
   const clean = title.trim().slice(0, 120);
-  if (!clean) return { error: "El nombre no puede quedar vacío." };
+  const t = await requestT();
+  if (!clean) return { error: t.consultas.errors.renameEmpty };
   const { supabase } = await requireUser();
   const { error } = await supabase.from("conversations").update({ title: clean }).eq("id", id);
-  if (error) return { error: "No se pudo renombrar." };
+  if (error) return { error: t.consultas.errors.renameFailed };
   refresh();
   return {};
 }

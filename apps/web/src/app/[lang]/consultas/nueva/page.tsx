@@ -2,11 +2,12 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ChatSkeleton } from "@/components/tutor/chat-skeleton";
 import { TutorChat } from "@/components/tutor/tutor-chat";
+import { getT } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { subjectColor } from "@/lib/subject-color";
 import { loadReadiness, loadSuggestions, loadTopics, tutorEnabled } from "@/lib/tutor-data";
 
-export default function NewConsultaPage({ searchParams }: PageProps<"/consultas/nueva">) {
+export default function NewConsultaPage({ searchParams }: PageProps<"/[lang]/consultas/nueva">) {
   return (
     <main className="flex min-w-0 flex-1 flex-col">
       <Suspense fallback={<ChatSkeleton />}>
@@ -16,12 +17,12 @@ export default function NewConsultaPage({ searchParams }: PageProps<"/consultas/
   );
 }
 
-async function NewConsulta({ searchParams }: Pick<PageProps<"/consultas/nueva">, "searchParams">) {
+async function NewConsulta({ searchParams }: Pick<PageProps<"/[lang]/consultas/nueva">, "searchParams">) {
   const query = await searchParams;
   const subjectId = typeof query.materia === "string" ? query.materia : null;
   if (!subjectId) redirect("/consultas");
   const topicParam = typeof query.tema === "string" ? query.tema : null;
-  const { supabase } = await requireUser();
+  const [{ supabase }, t] = await Promise.all([requireUser(), getT()]);
 
   const [{ data: subject }, topics] = await Promise.all([
     supabase.from("subjects").select("id, name, color").eq("id", subjectId).maybeSingle(),
@@ -31,7 +32,7 @@ async function NewConsulta({ searchParams }: Pick<PageProps<"/consultas/nueva">,
   const topicId = topics.some((t) => t.id === topicParam) ? topicParam : null;
   const [readiness, suggestions] = await Promise.all([
     loadReadiness(supabase, subject.id),
-    loadSuggestions(supabase, subject.id, topicId),
+    loadSuggestions(supabase, subject.id, topicId, t),
   ]);
 
   return (

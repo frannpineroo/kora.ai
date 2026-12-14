@@ -1,8 +1,11 @@
 "use server";
 
 import { ACCOUNT_TYPES, type AccountType, type SignUpMetadata } from "@kora/shared";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { cookies, headers } from "next/headers";
+import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/dictionaries";
+import { requestLocale, requestT } from "@/i18n/request";
 import { safeNext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -11,11 +14,18 @@ export type AuthState = { error?: string; notice?: string; email?: string };
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  if (!email || !password) return { error: "Completá el email y la contraseña.", email };
+  const t = await requestT();
+  if (!email || !password) return { error: t.auth.errors.missingLogin, email };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: translate(error.code, error.message), email };
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return { error: translate(t, error.code, error.message), email };
+
+  // El idioma elegido en la cuenta sigue a la persona en cualquier navegador.
+  const { data: profile } = await supabase.from("profiles").select("locale").eq("id", data.user.id).maybeSingle();
+  if (isLocale(profile?.locale)) {
+    (await cookies()).set(LOCALE_COOKIE, profile.locale, { path: "/", maxAge: LOCALE_COOKIE_MAX_AGE, sameSite: "lax" });
+  }
 
   redirect(safeNext(formData.get("next")));
 }
@@ -28,11 +38,15 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   const accountType: AccountType = (ACCOUNT_TYPES as readonly string[]).includes(rawType)
     ? (rawType as AccountType)
     : "student";
+  const rawLocale = formData.get("locale");
+  const locale = isLocale(rawLocale) ? rawLocale : await requestLocale();
+  const t = await requestT();
 
-  if (!fullName || !email || !password) return { error: "Completá todos los campos.", email };
-  if (password.length < 8) return { error: "La contraseña tiene que tener al menos 8 caracteres.", email };
+  if (!fullName || !email || !password) return { error: t.auth.errors.missingFields, email };
+  if (password.length < 8) return { error: t.auth.errors.shortPassword, email };
 
-  const metadata: SignUpMetadata = { full_name: fullName, account_type: accountType };
+  // El trigger de alta guarda el idioma en el perfil (profiles.locale).
+  const metadata: SignUpMetadata = { full_name: fullName, account_type: accountType, locale };
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -42,13 +56,13 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
       emailRedirectTo: `${await origin()}/auth/confirm?next=/`,
     },
   });
-  if (error) return { error: translate(error.code, error.message), email };
+  if (error) return { error: translate(t, error.code, error.message), email };
 
   // Con "Confirm email" apagado en Supabase, la sesión ya viene creada.
   if (data.session) redirect("/");
 
   return {
-    notice: `Te mandamos un mail a ${email}. Abrí el link para confirmar tu cuenta y vas a entrar directo.`,
+    notice: t.auth.confirmSent(email),
     email,
   };
 }
@@ -68,23 +82,24 @@ async function origin(): Promise<string> {
   return `${proto}://${host}`;
 }
 
-function translate(code: string | undefined, message: string): string {
+function translate(t: Dictionary, code: string | undefined, message: string): string {
+  const e = t.auth.errors;
   switch (code) {
     case "invalid_credentials":
-      return "Email o contraseña incorrectos.";
+      return e.invalidCredentials;
     case "email_not_confirmed":
-      return "Todavía no confirmaste tu email. Buscá el mail de kora.ai en tu bandeja (o en spam).";
+      return e.emailNotConfirmed;
     case "user_already_exists":
     case "email_exists":
-      return "Ya hay una cuenta con ese email. Probá ingresar.";
+      return e.userExists;
     case "weak_password":
-      return "La contraseña es muy débil. Usá al menos 8 caracteres combinando letras y números.";
+      return e.weakPassword;
     case "over_email_send_rate_limit":
     case "over_request_rate_limit":
-      return "Demasiados intentos seguidos. Esperá unos minutos y probá de nuevo.";
+      return e.rateLimited;
     case "signup_disabled":
-      return "El registro está desactivado por ahora.";
+      return e.signupDisabled;
     default:
-      return `No se pudo completar: ${message}`;
+      return e.generic(message);
   }
 }

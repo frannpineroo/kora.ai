@@ -6,6 +6,7 @@ import { Button, type ButtonVariant } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { PlusIcon } from "@/components/ui/icons";
+import { useT } from "@/i18n/client";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
 
@@ -42,6 +43,7 @@ export function CreateDialog({
   /** Clases extra para el estilo del modal (por ejemplo, el color de la materia). */
   subject?: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(action, {});
 
@@ -72,9 +74,9 @@ export function CreateDialog({
           </Field>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setOpen(false)}>
-              Cancelar
+              {t.common.cancel}
             </Button>
-            <Button type="submit" variant="primary" loading={pending} loadingText="Creando…">
+            <Button type="submit" variant="primary" loading={pending} loadingText={t.common.creating}>
               {submitLabel}
             </Button>
           </div>

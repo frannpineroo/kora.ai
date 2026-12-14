@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/i18n/client";
 import type { Readiness } from "@/lib/tutor-types";
 
 /** ready: se pueden consultar · pending: todavía se están leyendo · scanned: sin texto (escaneados). */
@@ -20,6 +23,7 @@ export function readinessSummary(readiness: Readiness[]) {
 
 /** "3 de 4 PDFs listos para consultas. Todavía estoy leyendo «…»." */
 export function ReadinessBar({ readiness }: { readiness: Readiness[] }) {
+  const r = useT().consultas.readiness;
   const s = readinessSummary(readiness);
   if (!s.total) return null;
   const segments = Math.min(s.total, 8);
@@ -35,16 +39,13 @@ export function ReadinessBar({ readiness }: { readiness: Readiness[] }) {
       <span className="min-w-0 flex-1">
         {s.pending === 0 ? (
           <>
-            <b className="font-semibold text-fg">{s.ready === 1 ? "Tu PDF está listo" : `Tus ${s.ready} PDFs están listos`} para consultas.</b>
-            {s.scanned > 0 && ` ${s.scanned === 1 ? "Uno es escaneado" : `${s.scanned} son escaneados`} y todavía no lo puedo leer para responder.`}
+            <b className="font-semibold text-fg">{r.allReady(s.ready)}</b>
+            {s.scanned > 0 && r.scanned(s.scanned)}
           </>
         ) : (
           <>
-            <b className="font-semibold text-fg">
-              {s.ready} de {s.total} PDFs listos para consultas.
-            </b>{" "}
-            {s.reading.length === 1 ? `Todavía estoy leyendo «${s.reading[0]}»;` : `Todavía estoy leyendo ${s.reading.length} PDFs;`} en un par de
-            minutos {s.reading.length === 1 ? "también entra" : "también entran"}.
+            <b className="font-semibold text-fg">{r.partReady(s.ready, s.total)}</b>{" "}
+            {s.reading.length === 1 ? r.readingOne(s.reading[0]) : r.readingMany(s.reading.length)}
           </>
         )}
       </span>

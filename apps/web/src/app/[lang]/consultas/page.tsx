@@ -6,19 +6,23 @@ import { NewSubjectButton } from "@/components/new-subject";
 import { KoraMark } from "@/components/logo";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { ChevronRightIcon } from "@/components/ui/icons";
+import { INTL_LOCALE, type Locale } from "@/i18n/config";
+import { getLocale, getT } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
+import type { Dictionary } from "@/i18n/dictionaries";
 import { subjectColor } from "@/lib/subject-color";
 
-export const metadata: Metadata = { title: "Consultas · kora.ai" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).consultas.metaTitle };
+}
 
-export default function ConsultasPage() {
+export default async function ConsultasPage() {
+  const t = await getT();
   return (
     <main className="flex w-full flex-1 flex-col gap-10 px-5 py-8 sm:px-10 lg:px-14 lg:py-10">
       <header className="flex flex-col gap-2">
-        <h1 className="font-display text-4xl font-normal leading-[1.05] tracking-tight sm:text-[48px]">Consultas</h1>
-        <p className="max-w-2xl text-[15px] text-muted">
-          Preguntale a kora sobre tus apuntes. Cada respuesta te dice de qué PDF y de qué página sale.
-        </p>
+        <h1 className="font-display text-4xl font-normal leading-[1.05] tracking-tight sm:text-[48px]">{t.consultas.title}</h1>
+        <p className="max-w-2xl text-[15px] text-muted">{t.consultas.subtitle}</p>
       </header>
       <Suspense fallback={<ConsultasSkeleton />}>
         <ConsultasList />
@@ -28,7 +32,8 @@ export default function ConsultasPage() {
 }
 
 async function ConsultasList() {
-  const { supabase, user } = await requireUser();
+  const [{ supabase, user }, t, locale] = await Promise.all([requireUser(), getT(), getLocale()]);
+  const c = t.consultas;
   const [{ data: subjects }, { data: conversations }] = await Promise.all([
     supabase
       .from("subjects")
@@ -48,10 +53,10 @@ async function ConsultasList() {
     return (
       <EmptyState
         illustration={<ShelfIllustration />}
-        title="Primero, una materia"
-        action={<NewSubjectButton label="Crear mi primera materia" />}
+        title={c.emptyTitle}
+        action={<NewSubjectButton label={c.emptyAction} />}
       >
-        Las consultas se hacen sobre los PDFs de una materia. Creá una, subí tus apuntes y volvé acá.
+        {c.emptyBody}
       </EmptyState>
     );
   }
@@ -60,7 +65,7 @@ async function ConsultasList() {
     <>
       <section aria-labelledby="empezar" className="flex flex-col gap-4">
         <h2 id="empezar" className="font-display text-[24px] font-normal tracking-tight">
-          Empezá una consulta
+          {c.startHeading}
         </h2>
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {subjects.map((s) => {
@@ -77,7 +82,7 @@ async function ConsultasList() {
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate font-display text-[18px] leading-snug">{s.name}</span>
                     <span className="text-[13px] text-muted">
-                      {pdfs === 0 ? "Sin PDFs todavía" : pdfs === 1 ? "1 PDF para consultar" : `${pdfs} PDFs para consultar`}
+                      {c.pdfsToAsk(pdfs)}
                     </span>
                   </span>
                   <ChevronRightIcon className="shrink-0 text-faint transition-transform group-hover:translate-x-0.5" />
@@ -91,22 +96,22 @@ async function ConsultasList() {
       {conversations && conversations.length > 0 && (
         <section aria-labelledby="recientes" className="flex flex-col gap-4">
           <h2 id="recientes" className="font-display text-[24px] font-normal tracking-tight">
-            Recientes
+            {c.recentListHeading}
           </h2>
           <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-[22px] border border-line bg-surface">
-            {conversations.map((c) => (
-              <li key={c.id} data-subject={c.subjects ? subjectColor(c.subjects.id, c.subjects.color) : undefined}>
+            {conversations.map((conv) => (
+              <li key={conv.id} data-subject={conv.subjects ? subjectColor(conv.subjects.id, conv.subjects.color) : undefined}>
                 <Link
-                  href={`/consultas/${c.id}`}
+                  href={`/consultas/${conv.id}`}
                   className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-raised sm:px-6"
                 >
                   <span aria-hidden="true" className="size-2.5 shrink-0 rounded-[3px] bg-s" />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="truncate text-[15px] font-medium text-fg">{c.title ?? "Consulta"}</span>
-                    <span className="truncate text-[13px] text-muted">{c.subjects?.name ?? "Materia borrada"}</span>
+                    <span className="truncate text-[15px] font-medium text-fg">{conv.title ?? c.untitled}</span>
+                    <span className="truncate text-[13px] text-muted">{conv.subjects?.name ?? c.deletedSubject}</span>
                   </span>
-                  <time dateTime={c.last_message_at ?? c.created_at} className="shrink-0 text-[13px] text-faint">
-                    {relativeDate(c.last_message_at ?? c.created_at)}
+                  <time dateTime={conv.last_message_at ?? conv.created_at} className="shrink-0 text-[13px] text-faint">
+                    {relativeDate(conv.last_message_at ?? conv.created_at, t, locale)}
                   </time>
                   <ChevronRightIcon className="shrink-0 text-faint transition-transform group-hover:translate-x-0.5" />
                 </Link>
@@ -119,19 +124,18 @@ async function ConsultasList() {
   );
 }
 
-function relativeDate(iso: string): string {
+function relativeDate(iso: string, t: Dictionary, locale: Locale): string {
   const d = new Date(iso);
   const days = Math.floor((Date.now() - d.getTime()) / 86_400_000);
-  if (days <= 0) return "Hoy";
-  if (days === 1) return "Ayer";
-  if (days < 7) return `Hace ${days} días`;
-  return d.toLocaleDateString("es-AR", { day: "numeric", month: "short" });
+  if (days <= 0) return t.consultas.today;
+  if (days === 1) return t.consultas.yesterday;
+  if (days < 7) return t.consultas.daysAgo(days);
+  return d.toLocaleDateString(INTL_LOCALE[locale], { day: "numeric", month: "short" });
 }
 
 function ConsultasSkeleton() {
   return (
     <div className="flex flex-col gap-4" aria-busy="true">
-      <span className="sr-only">Cargando…</span>
       <Skeleton className="h-7 w-56" />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <Skeleton className="h-[78px] rounded-[22px]" />

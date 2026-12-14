@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Database } from "@kora/supabase";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Dictionary } from "@/i18n/dictionaries";
 import type { ChatMessage, MessageMeta, Readiness } from "./tutor-types";
 
 type Db = SupabaseClient<Database>;
@@ -29,7 +30,7 @@ export async function loadReadiness(supabase: Db, subjectId: string): Promise<Re
  * Preguntas sugeridas para empezar: salen de las "preguntas de repaso" de los resúmenes
  * ya hechos (sin gastar IA), mezcladas entre temas. Siempre suma un pedido de práctica.
  */
-export async function loadSuggestions(supabase: Db, subjectId: string, topicId: string | null): Promise<Suggestion[]> {
+export async function loadSuggestions(supabase: Db, subjectId: string, topicId: string | null, t: Dictionary): Promise<Suggestion[]> {
   let query = supabase
     .from("ai_outputs")
     .select("content, materials!inner(topic_id, topics(title))")
@@ -62,8 +63,8 @@ export async function loadSuggestions(supabase: Db, subjectId: string, topicId: 
   }
   const practiceTopic = picked[0]?.topicTitle;
   picked.push({
-    question: practiceTopic ? `Haceme 5 preguntas tipo parcial sobre «${practiceTopic}».` : "Haceme 5 preguntas tipo parcial con mis apuntes.",
-    topicTitle: "Para practicar",
+    question: practiceTopic ? t.consultas.practiceAbout(practiceTopic) : t.consultas.practiceGeneric,
+    topicTitle: t.consultas.practiceLabel,
     topicId: null,
   });
   return picked;

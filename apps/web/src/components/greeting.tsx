@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale, useT } from "@/i18n/client";
+import { INTL_LOCALE } from "@/i18n/config";
 
 /** Saludo según la hora local de quien mira (el servidor no sabe su zona horaria). */
 export function Greeting({ firstName }: { firstName?: string }) {
+  const locale = useLocale();
+  const g = useT().greeting;
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     const id = window.setTimeout(() => setNow(new Date()), 0);
@@ -12,8 +16,8 @@ export function Greeting({ firstName }: { firstName?: string }) {
 
   const hour = now?.getHours();
   const hello =
-    hour === undefined ? "Hola" : hour < 6 ? "Buenas noches" : hour < 13 ? "Buenos días" : hour < 20 ? "Buenas tardes" : "Buenas noches";
-  const date = now?.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+    hour === undefined ? g.hello : hour < 6 ? g.evening : hour < g.morningUntil ? g.morning : hour < g.afternoonUntil ? g.afternoon : g.evening;
+  const date = now?.toLocaleDateString(INTL_LOCALE[locale], { weekday: "long", day: "numeric", month: "long" });
 
   return (
     <div className="flex flex-col gap-1.5">

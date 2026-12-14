@@ -10,7 +10,11 @@ import { Alert, Spinner } from "@/components/ui/feedback";
 import { FileIcon, TrashIcon, UploadIcon } from "@/components/ui/icons";
 import { ActionsMenu } from "@/components/ui/menu";
 import { createClient } from "@/lib/supabase/client";
+import { useT } from "@/i18n/client";
+import type { Dictionary } from "@/i18n/dictionaries";
 import type { SummaryMode } from "@/lib/summaries";
+
+type MaterialsText = Dictionary["materials"];
 
 type Material = Pick<
   Database["public"]["Tables"]["materials"]["Row"],
@@ -27,8 +31,6 @@ const MAX_BYTES = 50 * 1024 * 1024;
 const POLL_MS = 10_000;
 /** Más que esto en cola se considera "tardando más de lo normal". */
 const SLOW_MS: Record<SummaryMode, number> = { instant: 3 * 60_000, cron: 20 * 60_000 };
-
-const STEPS = ["Subido", "En cola", "Resumiendo", "Listo"] as const;
 
 export function TopicMaterials({
   topicId,
@@ -51,6 +53,8 @@ export function TopicMaterials({
   /** ?vista= : pestaña inicial de ese resumen. */
   initialView?: SummaryTab;
 }) {
+  const dict = useT();
+  const t = dict.materials;
   const supabase = useMemo(() => createClient(), []);
   const [items, setItems] = useState(initial);
   const [queue, setQueue] = useState(() => new Map(initialQueue.map((q) => [q.ai_output_id, q])));
@@ -136,8 +140,8 @@ export function TopicMaterials({
 
   async function upload(file: File) {
     setError(null);
-    if (file.type !== "application/pdf") return setError("Por ahora solo se pueden subir PDFs.");
-    if (file.size > MAX_BYTES) return setError("El PDF supera los 50 MB.");
+    if (file.type !== "application/pdf") return setError(t.onlyPdf);
+    if (file.size > MAX_BYTES) return setError(t.tooBig);
 
     setUploading({ name: file.name, size: file.size });
     try {
@@ -195,7 +199,7 @@ export function TopicMaterials({
       setNow(Date.now());
       void kick();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo subir el PDF.");
+      setError(e instanceof Error ? e.message : t.uploadFailed);
     } finally {
       setUploading(null);
     }
@@ -221,10 +225,10 @@ export function TopicMaterials({
   async function remove(m: MaterialWithSummary, storagePath: string | null): Promise<string | null> {
     if (storagePath) {
       const { error: rmErr } = await supabase.storage.from("materials").remove([storagePath]);
-      if (rmErr) return `No se pudo borrar el archivo: ${rmErr.message}`;
+      if (rmErr) return t.deleteFileFailed(rmErr.message);
     }
     const { error: delErr } = await supabase.from("materials").delete().eq("id", m.id);
-    if (delErr) return `No se pudo borrar: ${delErr.message}`;
+    if (delErr) return t.deleteFailed(delErr.message);
     setItems((prev) => prev.filter((x) => x.id !== m.id));
     return null;
   }
@@ -274,8 +278,8 @@ export function TopicMaterials({
       )}
       {uploading ? (
         <span className="flex w-full min-w-0 flex-col items-center gap-2">
-          <span className="max-w-full truncate font-medium">Subiendo {uploading.name}…</span>
-          <span className="text-[13px] text-muted">{formatMb(uploading.size)} · no cierres esta pestaña</span>
+          <span className="max-w-full truncate font-medium">{t.uploading(uploading.name)}</span>
+          <span className="text-[13px] text-muted">{formatMb(uploading.size)} · {t.dontClose}</span>
           <span className="h-1.5 w-full max-w-[220px] overflow-hidden rounded-full bg-hover">
             <span className="block h-full w-1/3 animate-[kora-indeterminate_1.2s_ease-in-out_infinite] rounded-full bg-accent" />
           </span>
@@ -284,9 +288,9 @@ export function TopicMaterials({
         <>
           <span className="flex flex-col gap-1">
             <span className={items.length === 0 ? "font-display text-[24px] leading-tight" : "font-medium"}>
-              {dragging ? "Soltalo para subirlo" : items.length === 0 ? "Subí el primer PDF de este tema" : "Arrastrá otro PDF acá"}
+              {dragging ? t.dropToUpload : items.length === 0 ? t.uploadFirst : t.dragAnother}
             </span>
-            <span className="text-[13px] text-muted">Hasta 50 MB y 600 páginas. El resumen se arma solo.</span>
+            <span className="text-[13px] text-muted">{t.limits}</span>
           </span>
           <span
             className={buttonStyles({
@@ -295,7 +299,7 @@ export function TopicMaterials({
               className: "pointer-events-none mt-1",
             })}
           >
-            Elegir archivo
+            {t.chooseFile}
           </span>
         </>
       )}
@@ -315,10 +319,10 @@ export function TopicMaterials({
 
   const errorAlert = error && (
     <Alert
-      title="No se pudo completar"
+      title={t.errorTitle}
       action={
         <Button size="sm" variant="secondary" onClick={() => setError(null)}>
-          Entendido
+          {dict.common.gotIt}
         </Button>
       }
     >
@@ -339,7 +343,7 @@ export function TopicMaterials({
     <div className="grid items-start gap-8 xl:grid-cols-[380px_minmax(0,1fr)]">
       <section aria-labelledby="pdfs" className="flex flex-col gap-4">
         <h2 id="pdfs" className="flex items-baseline gap-2 font-display text-[22px]">
-          PDFs <span className="font-sans text-sm text-muted">{items.length}</span>
+          {t.heading} <span className="font-sans text-sm text-muted">{items.length}</span>
         </h2>
         {errorAlert}
         <ul className="flex flex-col gap-3">
@@ -350,6 +354,7 @@ export function TopicMaterials({
               info={m.summary ? queue.get(m.summary.id) : undefined}
               mode={mode}
               now={now}
+              t={t}
               selected={current?.id === m.id}
               onSelect={() => select(m.id)}
               onSummarize={() => void summarize(m)}
@@ -363,7 +368,7 @@ export function TopicMaterials({
 
       <section
         id="lectura"
-        aria-label="Lectura del resumen"
+        aria-label={t.readingLabel}
         className="scroll-mt-6 rounded-[28px] border border-line bg-surface px-6 py-7 sm:px-10 sm:py-9"
       >
         {current && (current.summary?.content as SummaryContent | null)?.summary ? (
@@ -371,7 +376,7 @@ export function TopicMaterials({
             <p className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
               <FileIcon size={16} className="shrink-0" />
               <span className="truncate">{current.title}</span>
-              {current.page_count ? <span className="shrink-0">· {current.page_count} páginas</span> : null}
+              {current.page_count ? <span className="shrink-0">· {dict.count.pages(current.page_count)}</span> : null}
             </p>
             <SummaryView
               key={current.id}
@@ -381,10 +386,10 @@ export function TopicMaterials({
           </div>
         ) : (
           <div className="flex flex-col items-center gap-4 py-10 text-center">
-            <NotesIllustration label="Hoja de apuntes esperando su resumen" />
-            <h2 className="font-display text-[26px] leading-tight">Tu resumen va a aparecer acá</h2>
+            <NotesIllustration label={t.waitingIllustration} />
+            <h2 className="font-display text-[26px] leading-tight">{t.waitingTitle}</h2>
             <p className="max-w-sm text-[15px] text-muted">
-              Mientras kora lee el PDF podés seguir navegando. Cuando esté listo, lo leés en esta columna.
+              {t.waitingBody}
             </p>
           </div>
         )}
@@ -398,6 +403,7 @@ function MaterialCard({
   info,
   mode,
   now,
+  t,
   selected,
   onSelect,
   onSummarize,
@@ -408,6 +414,7 @@ function MaterialCard({
   info: QueueInfo | undefined;
   mode: SummaryMode;
   now: number;
+  t: MaterialsText;
   selected: boolean;
   onSelect: () => void;
   onSummarize: () => void;
@@ -420,21 +427,22 @@ function MaterialCard({
   const s = m.summary;
   const step = !s ? 0 : s.status === "pending" ? 1 : s.status === "processing" ? 2 : s.status === "ready" ? 3 : -1;
   const ready = s?.status === "ready";
-  const meta = [m.page_count ? `${m.page_count} páginas` : null, m.size_bytes ? formatMb(m.size_bytes) : null]
+  const dict = useT();
+  const meta = [m.page_count ? dict.count.pages(m.page_count) : null, m.size_bytes ? formatMb(m.size_bytes) : null]
     .filter(Boolean)
     .join(" · ");
 
   const statusLabel = !s
-    ? "Sin resumir"
+    ? t.notSummarized
     : ready
       ? selected
-        ? "Leyendo ahora"
-        : "Resumen listo"
+        ? t.readingNow
+        : t.summaryReady
       : s.status === "failed"
-        ? "No se pudo resumir"
+        ? t.summaryFailed
         : s.status === "processing"
-          ? "Resumiendo…"
-          : "En cola";
+          ? t.summarizing
+          : t.queued;
   const icon = (
     <span
       className={`flex size-11 shrink-0 items-center justify-center rounded-[14px] text-[11px] font-bold tracking-wide ${
@@ -480,14 +488,14 @@ function MaterialCard({
         <div className="flex shrink-0 items-center gap-1">
           {!s && (
             <Button size="sm" variant="primary" onClick={onSummarize}>
-              Resumir
+              {t.summarize}
             </Button>
           )}
           <ActionsMenu
-            label={`Opciones de ${m.title}`}
+            label={t.optionsFor(m.title)}
             items={[
               {
-                label: "Borrar PDF",
+                label: t.deletePdf,
                 icon: <TrashIcon size={16} />,
                 danger: true,
                 onSelect: () => {
@@ -505,28 +513,29 @@ function MaterialCard({
           {step >= 0 && (
             <Steps
               current={step}
-              queuedLabel={info && info.attempts > 0 && info.job_status === "queued" ? "Reintentando" : "En cola"}
+              t={t}
+              queuedLabel={info && info.attempts > 0 && info.job_status === "queued" ? t.retrying : t.queued}
             />
           )}
-          <StatusDetail summary={s} info={info} mode={mode} now={now} onKick={onKick} onRetry={onSummarize} />
+          <StatusDetail summary={s} info={info} mode={mode} now={now} t={t} onKick={onKick} onRetry={onSummarize} />
         </div>
       )}
 
       <Dialog
         open={confirming}
         onClose={() => setConfirming(false)}
-        title={`¿Borrar “${m.title}”?`}
-        description="Se borran el PDF y su resumen. No se puede deshacer."
+        title={dict.common.deleteTitle(m.title)}
+        description={t.deletePdfWarning}
       >
         {removeError && <p role="alert" className="text-sm text-danger-text">{removeError}</p>}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setConfirming(false)}>
-            Cancelar
+            {dict.common.cancel}
           </Button>
           <Button
             variant="danger"
             loading={removing}
-            loadingText="Borrando…"
+            loadingText={dict.common.deleting}
             onClick={async () => {
               setRemoving(true);
               const err = await onRemove();
@@ -535,7 +544,7 @@ function MaterialCard({
               else setConfirming(false);
             }}
           >
-            Sí, borrar
+            {dict.common.confirmDelete}
           </Button>
         </div>
       </Dialog>
@@ -543,10 +552,10 @@ function MaterialCard({
   );
 }
 
-function Steps({ current, queuedLabel }: { current: number; queuedLabel: string }) {
+function Steps({ current, queuedLabel, t }: { current: number; queuedLabel: string; t: MaterialsText }) {
   return (
-    <ol className="grid grid-cols-4 gap-1.5" aria-label="Progreso del resumen">
-      {STEPS.map((step, i) => {
+    <ol className="grid grid-cols-4 gap-1.5" aria-label={t.progressLabel}>
+      {t.steps.map((step, i) => {
         const label = i === 1 ? queuedLabel : step;
         const done = i < current;
         const active = i === current;
@@ -558,7 +567,7 @@ function Steps({ current, queuedLabel }: { current: number; queuedLabel: string 
             />
             <span className={`text-xs ${done || active ? "text-fg" : "text-faint"}`}>
               {label}
-              <span className="sr-only">{done ? " (hecho)" : active ? " (en curso)" : ""}</span>
+              <span className="sr-only">{done ? t.stepDone : active ? t.stepActive : ""}</span>
             </span>
           </li>
         );
@@ -572,6 +581,7 @@ function StatusDetail({
   info,
   mode,
   now,
+  t,
   onKick,
   onRetry,
 }: {
@@ -579,17 +589,19 @@ function StatusDetail({
   info: QueueInfo | undefined;
   mode: SummaryMode;
   now: number;
+  t: MaterialsText;
   onKick: () => void;
   onRetry: () => void;
 }) {
+  const common = useT().common;
   if (s.status === "failed") {
     return (
       <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-danger-soft px-4 py-3 text-sm">
         <span className="min-w-[220px] flex-1">
-          {friendlyError(s.error).replace(/\.$/, "")}. Tu PDF quedó guardado.
+          {t.failedSaved(friendlyError(s.error, t).replace(/\.$/, ""))}
         </span>
         <Button size="sm" variant="primary" onClick={onRetry}>
-          Reintentar
+          {common.retry}
         </Button>
       </div>
     );
@@ -601,8 +613,7 @@ function StatusDetail({
   if (s.status === "processing") {
     return (
       <p className="text-[13px] text-muted">
-        Leyendo el PDF y armando el resumen, empezó {ago(elapsed)}. Suele tardar entre 1 y 3 minutos; podés seguir
-        navegando.
+        {t.processing(t.ago(Math.floor(elapsed / 60_000)))}
       </p>
     );
   }
@@ -615,28 +626,25 @@ function StatusDetail({
       {retrying ? (
         <div className="flex flex-wrap items-center gap-3">
           <span className="min-w-[220px] flex-1">
-            El intento {info.attempts} de {info.max_attempts} no salió ({friendlyError(info.last_error).toLowerCase()}).
-            El PDF está guardado y se reintenta solo{" "}
+            {t.attemptFailed(info.attempts, info.max_attempts, friendlyError(info.last_error, t))}{" "}
             {Date.parse(info.run_after) > now
-              ? untilText(Date.parse(info.run_after) - now)
+              ? t.until(Math.ceil((Date.parse(info.run_after) - now) / 1000))
               : mode === "instant"
-                ? "en unos segundos"
-                : "cuando pase el resumidor automático (cada 5 a 15 minutos)"}
+                ? t.retryInSeconds
+                : t.retryOnCron}
             .
           </span>
           {mode === "instant" && Date.parse(info.run_after) <= now && (
             <Button size="sm" variant="secondary" onClick={onKick}>
-              Reintentar ahora
+              {t.retryNow}
             </Button>
           )}
         </div>
       ) : (
         <p>
-          En cola {ago(elapsed)}
-          {info && info.ahead > 0 ? ` · ${info.ahead === 1 ? "hay 1 resumen antes" : `hay ${info.ahead} resúmenes antes`}` : ""}.{" "}
-          {mode === "instant"
-            ? "Debería empezar en segundos."
-            : "El resumidor automático pasa cada 5 a 15 minutos; no hace falta quedarse en la página."}
+          {t.queuedFor(t.ago(Math.floor(elapsed / 60_000)))}
+          {info && info.ahead > 0 ? ` · ${t.ahead(info.ahead)}` : ""}.{" "}
+          {mode === "instant" ? t.startsSoon : t.cronHint}
         </p>
       )}
       {slow && (
@@ -645,40 +653,37 @@ function StatusDetail({
           action={
             mode === "instant" ? (
               <Button size="sm" variant="secondary" onClick={onKick}>
-                Procesar ahora
+                {t.processNow}
               </Button>
             ) : undefined
           }
         >
-          Está tardando más de lo normal. El PDF está guardado bien; el resumen todavía no arrancó.
+          {t.slow}
         </Alert>
       )}
     </div>
   );
 }
 
-function friendlyError(raw: string | null | undefined): string {
-  if (!raw) return "Hubo un error inesperado";
-  if (/API key not valid|API_KEY_INVALID/i.test(raw)) return "La clave de la IA no es válida";
-  if (/503|UNAVAILABLE|high demand|overloaded/i.test(raw)) return "El servicio de IA estaba saturado";
-  if (/429|RESOURCE_EXHAUSTED|quota|rate/i.test(raw)) return "Se alcanzó el límite del plan gratis de IA";
+/**
+ * Mensaje entendible para un error del resumidor. Los errores vienen del worker
+ * o de la API de IA (en español o en inglés); se traducen los conocidos.
+ */
+function friendlyError(raw: string | null | undefined, t: MaterialsText): string {
+  const e = t.errors;
+  if (!raw) return e.unexpected;
+  if (/API key not valid|API_KEY_INVALID/i.test(raw)) return e.badKey;
+  if (/503|UNAVAILABLE|high demand|overloaded/i.test(raw)) return e.overloaded;
+  if (/429|RESOURCE_EXHAUSTED|quota|rate/i.test(raw)) return e.quota;
+  if (/No se pudo leer el PDF/i.test(raw)) return e.unreadable;
+  if (/no tiene texto para resumir/i.test(raw)) return e.empty;
+  if (/solo se pueden resumir PDFs/i.test(raw)) return e.onlyPdf;
+  if (/supera los 50 MB/i.test(raw)) return t.tooBig.replace(/\.$/, "");
+  const pages = raw.match(/tiene (\d+) páginas; el máximo es (\d+)/);
+  if (pages) return e.tooManyPages(Number(pages[1]), Number(pages[2]));
   // Errores de la API en JSON: quedarse con el mensaje.
   const msg = raw.match(/"message"\s*:\s*"([^"]+)"/)?.[1] ?? raw;
   return msg.length > 160 ? `${msg.slice(0, 160)}…` : msg;
-}
-
-function ago(ms: number): string {
-  const min = Math.floor(ms / 60_000);
-  if (min < 1) return "hace menos de un minuto";
-  if (min === 1) return "hace 1 minuto";
-  if (min < 60) return `hace ${min} minutos`;
-  const h = Math.floor(min / 60);
-  return h === 1 ? "hace 1 hora" : `hace ${h} horas`;
-}
-
-function untilText(ms: number): string {
-  const s = Math.ceil(ms / 1000);
-  return s < 60 ? `en ${s} segundos` : `en ${Math.ceil(s / 60)} minutos`;
 }
 
 function formatMb(bytes: number): string {

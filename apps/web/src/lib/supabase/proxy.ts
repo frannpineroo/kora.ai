@@ -4,16 +4,23 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseAnonKey, supabaseUrl } from "./env";
 
 /** Rutas que piden sesión: sin usuario, se manda a /ingresar. */
-const PRIVATE_PREFIXES = ["/materias", "/temas"];
+const PRIVATE_PREFIXES = ["/materias", "/temas", "/preferencias"];
 /** Rutas de invitado: con sesión, se manda al inicio. */
 const GUEST_ONLY = ["/ingresar", "/registro"];
 
 /**
  * Refresca la sesión de Supabase en cada request (los Server Components
  * no pueden escribir cookies) y protege las rutas privadas.
+ * rewriteTo: ruta interna a servir (la versión con idioma, /en/...); null para seguir de largo.
  */
-export async function updateSession(request: NextRequest) {
-  let response = NextResponse.next({ request });
+export async function updateSession(request: NextRequest, rewriteTo: string | null = null) {
+  const pass = () => {
+    if (!rewriteTo) return NextResponse.next({ request });
+    const url = request.nextUrl.clone();
+    url.pathname = rewriteTo;
+    return NextResponse.rewrite(url, { request });
+  };
+  let response = pass();
 
   const supabase = createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
     cookies: {
@@ -22,7 +29,7 @@ export async function updateSession(request: NextRequest) {
       },
       setAll(cookiesToSet) {
         for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
-        response = NextResponse.next({ request });
+        response = pass();
         for (const { name, value, options } of cookiesToSet) {
           response.cookies.set(name, value, options);
         }

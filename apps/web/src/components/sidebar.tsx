@@ -6,17 +6,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { signOut } from "@/app/auth-actions";
 import { createSubject } from "@/app/materias/actions";
 import { CreateDialog } from "@/components/create-dialog";
-import { CloseIcon, CompassIcon, DotsIcon, LogoutIcon, PlusIcon } from "@/components/ui/icons";
+import { CloseIcon, CompassIcon, DotsIcon, LogoutIcon, PlusIcon, SettingsIcon } from "@/components/ui/icons";
+import { useT } from "@/i18n/client";
+import { LanguageSwitch } from "./language-switch";
 import { Logo } from "./logo";
 
 type SidebarSubject = { id: string; name: string; color: string };
-
-const ACCOUNT_LABEL: Record<string, string> = {
-  student: "Estudiante",
-  teacher: "Docente",
-  self_learner: "Autodidacta",
-  institution_staff: "Institución",
-};
 
 type Theme = "system" | "light" | "dark";
 const THEME_KEY = "kora-tema";
@@ -41,6 +36,7 @@ export function Sidebar({
   subjects: SidebarSubject[];
   consultas?: { id: string; title: string }[];
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -52,7 +48,7 @@ export function Sidebar({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="Abrir menú"
+          aria-label={t.nav.openMenu}
           aria-expanded={open}
           className="ml-auto inline-flex size-11 items-center justify-center rounded-full text-fg hover:bg-hover"
         >
@@ -65,7 +61,7 @@ export function Sidebar({
       {open && <div className="fixed inset-0 z-40 bg-[var(--overlay)] lg:hidden" onClick={close} aria-hidden="true" />}
 
       <aside
-        aria-label="Navegación"
+        aria-label={t.nav.navigation}
         className={`fixed inset-y-0 left-0 z-50 flex w-[272px] flex-col gap-7 overflow-y-auto border-r border-line bg-sidebar px-4 pb-4 pt-6 transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:w-[264px] lg:shrink-0 lg:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
@@ -75,7 +71,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={close}
-            aria-label="Cerrar menú"
+            aria-label={t.nav.closeMenu}
             className="ml-auto inline-flex size-10 items-center justify-center rounded-full text-muted hover:bg-hover lg:hidden"
           >
             <CloseIcon />
@@ -85,17 +81,17 @@ export function Sidebar({
         <MainNav onNavigate={close} />
 
         <div className="flex flex-col gap-1">
-          <p className="px-3 pb-1 text-xs font-semibold text-faint">Materias</p>
+          <p className="px-3 pb-1 text-xs font-semibold text-faint">{t.nav.subjectsHeading}</p>
           <SubjectLinks subjects={subjects} onNavigate={close} />
           <CreateDialog
             action={createSubject}
             name="name"
-            label="Nombre de la materia"
-            placeholder="Ej.: Análisis Matemático I"
-            title="Nueva materia"
-            description="Después vas a poder armar temas adentro y subir tus PDFs."
-            triggerLabel="Nueva materia"
-            submitLabel="Crear materia"
+            label={t.newSubject.label}
+            placeholder={t.newSubject.placeholder}
+            title={t.newSubject.title}
+            description={t.newSubject.description}
+            triggerLabel={t.newSubject.trigger}
+            submitLabel={t.newSubject.submit}
             trigger={(openDialog) => (
               <button
                 type="button"
@@ -103,7 +99,7 @@ export function Sidebar({
                 className="flex h-9 items-center gap-3 rounded-full px-3 text-left text-sm font-medium text-muted transition-colors hover:bg-hover hover:text-fg"
               >
                 <PlusIcon size={14} />
-                Nueva materia
+                {t.newSubject.trigger}
               </button>
             )}
           />
@@ -150,15 +146,16 @@ function NavItem({
 
 function MainNav({ onNavigate }: { onNavigate: () => void }) {
   const pathname = usePathname();
+  const t = useT();
   const icon = (d: string) => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={d} />
     </svg>
   );
   return (
-    <nav aria-label="Principal" className="flex flex-col gap-0.5">
+    <nav aria-label={t.nav.main} className="flex flex-col gap-0.5">
       <NavItem href="/" active={pathname === "/"} onNavigate={onNavigate} icon={icon("M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z")}>
-        Inicio
+        {t.nav.home}
       </NavItem>
       <NavItem
         href="/materias"
@@ -167,7 +164,7 @@ function MainNav({ onNavigate }: { onNavigate: () => void }) {
         onNavigate={onNavigate}
         icon={icon("M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2.5z")}
       >
-        Mis materias
+        {t.nav.subjects}
       </NavItem>
       <NavItem
         href="/consultas"
@@ -175,12 +172,12 @@ function MainNav({ onNavigate }: { onNavigate: () => void }) {
         onNavigate={onNavigate}
         icon={icon("M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM9 10h6M9 14h4")}
       >
-        Consultas
+        {t.nav.consultas}
       </NavItem>
-      <span className="flex h-10 cursor-default items-center gap-3 rounded-full px-3 text-sm font-medium text-faint" title="Muy pronto">
+      <span className="flex h-10 cursor-default items-center gap-3 rounded-full px-3 text-sm font-medium text-faint" title={t.nav.soonHint}>
         {icon("M3 9l9-5 9 5-9 5zM7 11.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5")}
-        Aulas
-        <span className="ml-auto rounded-full border border-line-strong px-2 py-px text-[11px] font-semibold text-muted">Pronto</span>
+        {t.nav.classrooms}
+        <span className="ml-auto rounded-full border border-line-strong px-2 py-px text-[11px] font-semibold text-muted">{t.nav.soon}</span>
       </span>
     </nav>
   );
@@ -188,10 +185,11 @@ function MainNav({ onNavigate }: { onNavigate: () => void }) {
 
 function RecentConsultas({ consultas, onNavigate }: { consultas: { id: string; title: string }[]; onNavigate: () => void }) {
   const pathname = usePathname();
+  const t = useT();
   if (!consultas.length) return null;
   return (
     <div className="flex flex-col gap-1">
-      <p className="px-3 pb-1 text-xs font-semibold text-faint">Consultas recientes</p>
+      <p className="px-3 pb-1 text-xs font-semibold text-faint">{t.consultas.recentHeading}</p>
       <ul className="flex flex-col gap-0.5">
         {consultas.map((c) => {
           const active = pathname === `/consultas/${c.id}`;
@@ -217,8 +215,9 @@ function RecentConsultas({ consultas, onNavigate }: { consultas: { id: string; t
 
 function SubjectLinks({ subjects, onNavigate }: { subjects: SidebarSubject[]; onNavigate: () => void }) {
   const pathname = usePathname();
+  const t = useT();
   if (!subjects.length) {
-    return <p className="px-3 py-1 text-[13px] text-faint">Todavía no creaste ninguna.</p>;
+    return <p className="px-3 py-1 text-[13px] text-faint">{t.nav.noSubjects}</p>;
   }
   return (
     <ul className="flex flex-col gap-0.5">
@@ -254,6 +253,7 @@ function readTheme(): Theme {
 }
 
 function UserCard({ name, email, accountType }: { name: string; email: string; accountType?: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>("system");
   const root = useRef<HTMLDivElement>(null);
@@ -285,13 +285,13 @@ function UserCard({ name, email, accountType }: { name: string; email: string; a
             <p className="truncate text-[13px] text-muted">{email}</p>
           </div>
           <div className="px-3 pb-1 pt-3">
-            <p className="pb-2 text-xs font-semibold text-faint">Apariencia</p>
-            <div role="radiogroup" aria-label="Apariencia" className="grid grid-cols-3 gap-1 rounded-full bg-sidebar p-1">
+            <p className="pb-2 text-xs font-semibold text-faint">{t.nav.appearance}</p>
+            <div role="radiogroup" aria-label={t.nav.appearance} className="grid grid-cols-3 gap-1 rounded-full bg-sidebar p-1">
               {(
                 [
-                  ["system", "Auto"],
-                  ["light", "Claro"],
-                  ["dark", "Oscuro"],
+                  ["system", t.nav.themeAuto],
+                  ["light", t.nav.themeLight],
+                  ["dark", t.nav.themeDark],
                 ] as const
               ).map(([value, label]) => (
                 <button
@@ -309,7 +309,20 @@ function UserCard({ name, email, accountType }: { name: string; email: string; a
               ))}
             </div>
           </div>
+          <div className="px-3 pb-1 pt-3">
+            <p className="pb-2 text-xs font-semibold text-faint">{t.nav.language}</p>
+            <LanguageSwitch full />
+          </div>
           <div className="flex flex-col pt-1.5">
+            <Link
+              role="menuitem"
+              href="/preferencias"
+              onClick={() => setOpen(false)}
+              className="flex h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium hover:bg-hover"
+            >
+              <SettingsIcon size={16} />
+              {t.nav.preferences}
+            </Link>
             <Link
               role="menuitem"
               href="/?tour=1"
@@ -320,7 +333,7 @@ function UserCard({ name, email, accountType }: { name: string; email: string; a
               className="flex h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium hover:bg-hover"
             >
               <CompassIcon size={16} />
-              Ver el tour de bienvenida
+              {t.nav.tour}
             </Link>
             <form action={signOut}>
               <button
@@ -329,7 +342,7 @@ function UserCard({ name, email, accountType }: { name: string; email: string; a
                 className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium hover:bg-hover"
               >
                 <LogoutIcon size={16} />
-                Salir
+                {t.nav.signOut}
               </button>
             </form>
           </div>
@@ -351,7 +364,7 @@ function UserCard({ name, email, accountType }: { name: string; email: string; a
         </span>
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className="truncate text-sm font-semibold">{name || email}</span>
-          <span className="text-xs text-muted">{ACCOUNT_LABEL[accountType ?? ""] ?? "Mi cuenta"}</span>
+          <span className="text-xs text-muted">{t.accountTypes[accountType ?? ""] ?? t.nav.myAccount}</span>
         </span>
         <DotsIcon size={16} className="shrink-0 text-muted" />
       </button>

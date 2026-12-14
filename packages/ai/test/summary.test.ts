@@ -2,7 +2,15 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
 import { estimateCostUsd } from "../src/pricing";
 import { claudeProvider, SummaryError } from "../src/providers";
-import { summarizePages, summaryToMarkdown, type Summary } from "../src/summary";
+import {
+  SUMMARY_PROMPT_VERSION,
+  SYSTEM_PROMPT,
+  summarizePages,
+  summaryPromptVersion,
+  summaryToMarkdown,
+  systemPrompt,
+  type Summary,
+} from "../src/summary";
 
 const summary: Summary = {
   titulo: "La célula",
@@ -84,5 +92,30 @@ describe("summaryToMarkdown", () => {
     expect(md).toContain("## Orgánulos _(pág. 1, 2)_");
     expect(md).toContain("**Mitocondria:**");
     expect(md).toContain("1. ¿Qué hace el núcleo?");
+  });
+});
+
+describe("idioma del resumen", () => {
+  it("sin idioma, pide el mismo idioma del documento y usa la versión de siempre", () => {
+    expect(systemPrompt()).toBe(SYSTEM_PROMPT);
+    expect(summaryPromptVersion()).toBe(SUMMARY_PROMPT_VERSION);
+  });
+
+  it("con idioma, reemplaza la regla de idioma y cambia la versión del prompt", () => {
+    const prompt = systemPrompt("en");
+    expect(prompt).not.toContain("en el mismo idioma que el documento");
+    expect(prompt).toContain("inglés natural de Estados Unidos");
+    expect(prompt).toContain("Basate solo en el documento");
+    expect(summaryPromptVersion("en")).toBe(`${SUMMARY_PROMPT_VERSION}+en`);
+    expect(summaryPromptVersion("es")).not.toBe(summaryPromptVersion("en"));
+  });
+
+  it("los encabezados del Markdown van en el idioma pedido", () => {
+    const s = { titulo: "T", idea_central: "I", puntos_clave: ["a"], secciones: [{ titulo: "S", resumen: "r", paginas: [2] }], glosario: [{ termino: "x", definicion: "y" }], preguntas_repaso: ["q"] };
+    const md = summaryToMarkdown(s, "en");
+    expect(md).toContain("## Key points");
+    expect(md).toContain("_(p. 2)_");
+    expect(md).toContain("## Review questions");
+    expect(summaryToMarkdown(s)).toContain("## Puntos clave");
   });
 });

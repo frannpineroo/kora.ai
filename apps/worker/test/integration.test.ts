@@ -3,7 +3,7 @@
  * Se saltea si no hay SUPABASE_URL y SUPABASE_SECRET_KEY en el entorno.
  * El resumen usa un modelo falso: no llama a la API de Claude.
  */
-import type { SummaryResult } from "@kora/ai";
+import { summaryPromptVersion, type SummaryResult } from "@kora/ai";
 import type { Database } from "@kora/supabase";
 import { createClient } from "@supabase/supabase-js";
 import { PDFDocument, StandardFonts } from "pdf-lib";
@@ -84,10 +84,12 @@ describe.skipIf(!url || !secret || !anon)("flujo PDF → resumen (Supabase local
     };
 
     const calls: string[] = [];
+    const languages: (string | undefined)[] = [];
     const summarizer: Summarizer = {
-      pages: async (pages) => {
+      pages: async (pages, _title, language) => {
         calls.push(pages.join(" "));
-        return fakeResult;
+        languages.push(language);
+        return { ...fakeResult, promptVersion: summaryPromptVersion(language) };
       },
       scannedPdf: async () => {
         throw new Error("no debería leer con visión un PDF con texto");
@@ -173,6 +175,25 @@ describe.skipIf(!url || !secret || !anon)("flujo PDF → resumen (Supabase local
     await admin.rpc("finish_ai_job", { p_job: job4.job_id, p_error: "PDF dañado", p_retry: false });
     const { data: failed } = await user.from("ai_outputs").select("status, error").eq("id", out4!).single();
     expect(failed).toMatchObject({ status: "failed", error: "PDF dañado" });
+
+    // 4. Con "resúmenes siempre en inglés", el mismo archivo se resume de nuevo (no se reutiliza el de español)
+    //    y los encabezados del Markdown salen en inglés.
+    expect(languages).toEqual([undefined]);
+    const { error: prefErr } = await user.from("profiles").update({ summary_language: "en" }).eq("id", uid);
+    expect(prefErr).toBeNull();
+    const m3 = await uploadPdf("Apunte en inglés");
+    const { data: out5 } = await user.rpc("request_material_summary", { p_material: m3 });
+    const job5 = await claimFor(out5!);
+    await processJob(admin, job5, summarizer, MODEL);
+    await admin.rpc("finish_ai_job", { p_job: job5.job_id });
+    expect(languages).toEqual([undefined, "en"]);
+    const { data: english } = await user.from("ai_outputs").select("status, prompt_version, content").eq("id", out5!).single();
+    expect(english).toMatchObject({ status: "ready", prompt_version: summaryPromptVersion("en") });
+    expect((english!.content as { markdown: string }).markdown).toContain("## Key points");
+
+    // Un idioma que no existe no se puede guardar.
+    const { error: badLang } = await user.from("profiles").update({ summary_language: "fr" }).eq("id", uid);
+    expect(badLang).not.toBeNull();
 
     await admin.auth.admin.deleteUser(uid);
   }, 30_000);

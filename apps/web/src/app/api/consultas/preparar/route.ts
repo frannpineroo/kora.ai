@@ -1,6 +1,7 @@
 import { geminiEmbedder } from "@kora/ai";
 import { embedPendingChunks } from "@kora/worker/embed";
 import { after, NextResponse } from "next/server";
+import { requestT } from "@/i18n/request";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { Readiness } from "@/lib/tutor-types";
@@ -13,15 +14,15 @@ export const maxDuration = 300;
  * y cada tanto mientras falte algo.
  */
 export async function POST(request: Request) {
-  const supabase = await createClient();
+  const [supabase, t] = await Promise.all([createClient(), requestT()]);
   const { data: auth } = await supabase.auth.getClaims();
-  if (!auth?.claims) return NextResponse.json({ error: "Necesitás iniciar sesión." }, { status: 401 });
+  if (!auth?.claims) return NextResponse.json({ error: t.consultas.errors.signIn }, { status: 401 });
 
   const { subjectId, kick } = (await request.json().catch(() => ({}))) as { subjectId?: string; kick?: boolean };
-  if (!subjectId) return NextResponse.json({ error: "Falta la materia." }, { status: 400 });
+  if (!subjectId) return NextResponse.json({ error: t.consultas.errors.missingSubject }, { status: 400 });
 
   const { data, error } = await supabase.rpc("subject_chat_readiness", { p_subject: subjectId });
-  if (error) return NextResponse.json({ error: "No pude leer la materia." }, { status: 400 });
+  if (error) return NextResponse.json({ error: t.consultas.errors.readSubject }, { status: 400 });
   const readiness: Readiness[] = data.map((r) => ({
     materialId: r.material_id,
     title: r.title,

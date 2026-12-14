@@ -3,7 +3,6 @@ import { Skeleton } from "@/components/ui/feedback";
 export function ChatSkeleton() {
   return (
     <div className="flex h-[calc(100dvh-4rem)] flex-col lg:h-dvh" aria-busy="true">
-      <span className="sr-only">Cargando…</span>
       <div className="flex flex-col gap-2.5 border-b border-line px-5 py-5 sm:px-10 lg:px-12">
         <Skeleton className="h-4 w-44" />
         <Skeleton className="h-8 w-80 max-w-full" />

@@ -1,6 +1,8 @@
 "use client";
 
 import { Fragment, type ReactNode } from "react";
+import { useT } from "@/i18n/client";
+import type { Dictionary } from "@/i18n/dictionaries";
 import type { CitationSource } from "@/lib/tutor-types";
 
 /**
@@ -21,11 +23,12 @@ export function AnswerText({
   streaming?: boolean;
   lead?: boolean;
 }) {
-  const labels = citationLabels(sources);
+  const chip = useT().consultas.chip;
+  const labels = citationLabels(sources, chip);
   const blocks = parseBlocks(text);
   const caret = streaming ? <span aria-hidden="true" className="ml-0.5 inline-block h-[1.05em] w-[7px] translate-y-[3px] animate-pulse rounded-[2px] bg-accent" /> : null;
 
-  const inline = (s: string) => renderInline(s, sources, labels, onCite);
+  const inline = (s: string) => renderInline(s, sources, labels, chip, onCite);
 
   return (
     <div className="flex flex-col gap-3.5 text-[15px] leading-[1.7] text-fg-soft">
@@ -116,13 +119,15 @@ function parseBlocks(text: string): Block[] {
 }
 
 /** "pág. 9" si es del PDF más citado; "Práctica 3 · pág. 4" si es de otro. */
-export function citationLabels(sources: CitationSource[]): Map<number, string> {
+type ChipText = Dictionary["consultas"]["chip"];
+
+export function citationLabels(sources: CitationSource[], chip: ChipText): Map<number, string> {
   const counts = new Map<string, number>();
   for (const s of sources) counts.set(s.materialId, (counts.get(s.materialId) ?? 0) + 1);
   const main = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
   const labels = new Map<number, string>();
   for (const s of sources) {
-    const page = s.page ? `pág. ${s.page}` : "fuente";
+    const page = s.page ? chip.page(s.page) : chip.source;
     labels.set(s.n, s.materialId === main ? page : `${shortTitle(s.materialTitle)} · ${page}`);
   }
   return labels;
@@ -139,6 +144,7 @@ function renderInline(
   text: string,
   sources: CitationSource[],
   labels: Map<number, string>,
+  chip: ChipText,
   onCite?: (s: CitationSource) => void,
 ): ReactNode[] {
   const out: ReactNode[] = [];
@@ -163,7 +169,7 @@ function renderInline(
             key={k++}
             type="button"
             onClick={() => onCite?.(s)}
-            title={`${s.materialTitle}${s.page ? `, página ${s.page}` : ""}`}
+            title={chip.title(s.materialTitle, s.page)}
             className="mx-0.5 inline-flex h-[22px] translate-y-[-1px] items-center whitespace-nowrap rounded-full bg-accent-soft px-2.5 align-middle text-xs font-semibold leading-none text-accent-text transition-colors hover:bg-accent hover:text-accent-fg"
           >
             {labels.get(n)}
