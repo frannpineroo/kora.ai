@@ -18,7 +18,9 @@ App web y mobile para estudiar con ayuda de agentes de IA: resúmenes de PDFs, d
 apps/
   web/            Next.js (src/app, src/lib/supabase)
   mobile/         Expo (src/app, src/lib/supabase.ts)
+  worker/         Worker de IA: extrae texto de PDFs y genera resúmenes
 packages/
+  ai/             Extracción de PDFs, fragmentos y resúmenes con Claude
   shared/         Tipos y constantes de dominio compartidos
   supabase/       Cliente tipado y tipos generados de la base
 supabase/
@@ -62,6 +64,21 @@ pnpm dev:web         # http://localhost:3000
 pnpm dev:mobile      # abre Expo; escaneá el QR con Expo Go
 ```
 
+### Resúmenes de PDFs con IA
+
+El worker (`apps/worker`) toma los pedidos de resumen de la cola, extrae el texto del PDF y llama a Claude.
+
+```bash
+cp apps/worker/.env.example apps/worker/.env
+# SUPABASE_SECRET_KEY: la "Secret key" de `supabase status`
+# ANTHROPIC_API_KEY: una clave de platform.claude.com
+pnpm dev:worker
+```
+
+Flujo: en `/temas/<id>` el alumno sube un PDF → se guarda en el bucket `materials` y se llama a `request_material_summary` → el worker lo toma con `claim_ai_job`, guarda el texto en `material_chunks` y el resumen en `ai_outputs` (con tokens y costo) → la página se actualiza por Realtime. Si el mismo archivo ya se resumió, se reutiliza sin llamar a la API. Los PDFs escaneados se mandan enteros a Claude, que los lee con visión.
+
+El modelo por defecto es `claude-opus-5-5` con esfuerzo `low`; se cambia con `KORA_SUMMARY_MODEL`. La lógica de extracción y resumen está en `packages/ai`.
+
 ## Scripts
 
 | Comando | Qué hace |
@@ -70,6 +87,8 @@ pnpm dev:mobile      # abre Expo; escaneá el QR con Expo Go
 | `pnpm build` | Build de producción |
 | `pnpm lint` | ESLint en web y mobile |
 | `pnpm typecheck` | TypeScript en todo el monorepo |
+| `pnpm test` | Tests (la prueba de punta a punta del worker corre si hay `SUPABASE_URL`, `SUPABASE_SECRET_KEY` y `SUPABASE_ANON_KEY` de un Supabase local) |
+| `pnpm dev:worker` | Worker de resúmenes |
 | `pnpm db:start` / `db:stop` | Prende o apaga Supabase local |
 | `pnpm db:reset` | Recrea la base aplicando todas las migraciones |
 | `pnpm db:types` | Regenera `packages/supabase/src/database.types.ts` |

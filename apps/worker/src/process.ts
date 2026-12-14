@@ -1,0 +1,190 @@
+import {
+  SUMMARY_PROMPT_VERSION,
+  SummaryError,
+  chunkPages,
+  extractPdf,
+  sha256Hex,
+  summarizePages,
+  summarizePdfDocument,
+  summaryToMarkdown,
+  type SummaryResult,
+} from "@kora/ai";
+import type { Database, Json } from "@kora/supabase";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+export type AdminClient = SupabaseClient<Database>;
+
+/** Límites de la primera versión (ver doc de diseño). */
+export const MAX_FILE_BYTES = 50 * 1024 * 1024;
+export const MAX_PAGES = 600;
+
+export interface Summarizer {
+  pages(pages: string[], title: string): Promise<SummaryResult>;
+  scannedPdf(bytes: Uint8Array, title: string): Promise<SummaryResult>;
+}
+
+export const claudeSummarizer: Summarizer = {
+  pages: (pages, title) => summarizePages(pages, { title }),
+  scannedPdf: (bytes, title) => summarizePdfDocument(bytes, { title }),
+};
+
+/** Error que no tiene sentido reintentar (archivo inválido, documento vacío, rechazo del modelo). */
+export class PermanentError extends Error {}
+
+export interface Job {
+  job_id: number;
+  ai_output_id: string;
+  attempts: number;
+}
+
+/** Procesa un trabajo de la cola: deja el resumen guardado en ai_outputs o lanza un error. */
+export async function processJob(db: AdminClient, job: Job, summarizer: Summarizer, model: string): Promise<void> {
+  const { data: output, error: outErr } = await db
+    .from("ai_outputs")
+    .select("id, material_id, status")
+    .eq("id", job.ai_output_id)
+    .single();
+  if (outErr) throw outErr;
+  if (!output.material_id) throw new PermanentError("El resumen no tiene un material asociado.");
+  if (output.status === "ready") return;
+
+  await check(db.from("ai_outputs").update({ status: "processing", error: null }).eq("id", output.id));
+
+  const { data: material, error: matErr } = await db
+    .from("materials")
+    .select("id, subject_id, kind, title, storage_path, status, sha256, size_bytes")
+    .eq("id", output.material_id)
+    .single();
+  if (matErr) throw matErr;
+  if (material.kind !== "pdf" || !material.storage_path) {
+    throw new PermanentError("Por ahora solo se pueden resumir PDFs subidos.");
+  }
+  if (material.size_bytes && material.size_bytes > MAX_FILE_BYTES) {
+    throw new PermanentError("El PDF supera los 50 MB.");
+  }
+
+  const { data: file, error: dlErr } = await db.storage.from("materials").download(material.storage_path);
+  if (dlErr) throw dlErr;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes.byteLength > MAX_FILE_BYTES) throw new PermanentError("El PDF supera los 50 MB.");
+
+  const sha256 = sha256Hex(bytes);
+  if (material.sha256 !== sha256) {
+    await check(db.from("materials").update({ sha256, size_bytes: bytes.byteLength }).eq("id", material.id));
+  }
+
+  // 1. Mismo archivo ya resumido con el mismo prompt y modelo: se reutiliza sin llamar a la API.
+  const reused = await findReusableSummary(db, sha256, model, output.id);
+  if (reused) {
+    await check(
+      db
+        .from("ai_outputs")
+        .update({
+          content: reused.content,
+          model: reused.model,
+          prompt_version: SUMMARY_PROMPT_VERSION,
+          input_tokens: 0,
+          output_tokens: 0,
+          cost_usd: 0,
+          status: "ready",
+          error: null,
+        })
+        .eq("id", output.id),
+    );
+    return;
+  }
+
+  // 2. Extracción de texto (y fragmentos para búsqueda y chat, la primera vez).
+  let pdf;
+  try {
+    pdf = await extractPdf(bytes);
+  } catch (e) {
+    await markMaterialFailed(db, material.id, "No se pudo leer el PDF. ¿Está dañado o protegido con contraseña?");
+    throw new PermanentError(`No se pudo leer el PDF: ${(e as Error).message}`);
+  }
+  if (pdf.totalPages > MAX_PAGES) {
+    await markMaterialFailed(db, material.id, `El PDF tiene ${pdf.totalPages} páginas; el máximo es ${MAX_PAGES}.`);
+    throw new PermanentError(`El PDF tiene ${pdf.totalPages} páginas; el máximo es ${MAX_PAGES}.`);
+  }
+  if (material.status !== "ready") {
+    await saveChunks(db, material.id, material.subject_id, pdf.pages, pdf.totalPages);
+  }
+
+  // 3. Resumen.
+  let result: SummaryResult;
+  try {
+    result = pdf.isScanned
+      ? await summarizer.scannedPdf(bytes, material.title)
+      : await summarizer.pages(pdf.pages, material.title);
+  } catch (e) {
+    if (e instanceof SummaryError) throw new PermanentError(e.message);
+    throw e;
+  }
+
+  const content = {
+    markdown: summaryToMarkdown(result.summary),
+    summary: result.summary,
+    scanned: pdf.isScanned,
+  } as unknown as NonNullable<Json>;
+
+  await check(
+    db
+      .from("ai_outputs")
+      .update({
+        content,
+        model: result.model,
+        prompt_version: result.promptVersion,
+        input_tokens: result.usage.input_tokens + (result.usage.cache_read_input_tokens ?? 0) + (result.usage.cache_creation_input_tokens ?? 0),
+        output_tokens: result.usage.output_tokens,
+        cost_usd: result.costUsd,
+        status: "ready",
+        error: null,
+      })
+      .eq("id", output.id),
+  );
+}
+
+async function findReusableSummary(db: AdminClient, sha256: string, model: string, exceptId: string) {
+  const { data: same, error } = await db.from("materials").select("id").eq("sha256", sha256);
+  if (error) throw error;
+  const ids = same.map((m) => m.id);
+  if (ids.length === 0) return null;
+  const { data, error: e2 } = await db
+    .from("ai_outputs")
+    .select("content, model")
+    .in("material_id", ids)
+    .eq("kind", "summary")
+    .eq("status", "ready")
+    .eq("prompt_version", SUMMARY_PROMPT_VERSION)
+    .eq("model", model)
+    .neq("id", exceptId)
+    .limit(1);
+  if (e2) throw e2;
+  return data[0] ?? null;
+}
+
+async function saveChunks(db: AdminClient, materialId: string, subjectId: string, pages: string[], totalPages: number) {
+  await check(db.from("materials").update({ status: "processing", error: null, page_count: totalPages }).eq("id", materialId));
+  await check(db.from("material_chunks").delete().eq("material_id", materialId));
+  const chunks = chunkPages(pages).map((c) => ({
+    material_id: materialId,
+    subject_id: subjectId,
+    chunk_index: c.index,
+    content: c.content,
+    page: c.page,
+    token_count: c.tokenCount,
+  }));
+  for (let i = 0; i < chunks.length; i += 500) {
+    await check(db.from("material_chunks").insert(chunks.slice(i, i + 500)));
+  }
+  await check(db.from("materials").update({ status: "ready" }).eq("id", materialId));
+}
+
+async function markMaterialFailed(db: AdminClient, materialId: string, message: string) {
+  await check(db.from("materials").update({ status: "failed", error: message }).eq("id", materialId));
+}
+
+async function check(q: PromiseLike<{ error: unknown }>) {
+  const { error } = await q;
+  if (error) throw error;
+}

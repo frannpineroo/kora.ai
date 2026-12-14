@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "ai_outputs": {
                   Row: {
-                    "content": NonNullable<Json>,"created_at": string,"id": string,"is_shared": boolean,"kind": Database["public"]['Enums']["ai_output_kind"],"material_id": string | null,"model": string | null,"owner_id": string,"status": Database["public"]['Enums']["processing_status"],"subject_id": string,"topic_id": string | null,"updated_at": string
+                    "content": NonNullable<Json>,"cost_usd": number | null,"created_at": string,"error": string | null,"id": string,"input_tokens": number | null,"is_shared": boolean,"kind": Database["public"]['Enums']["ai_output_kind"],"material_id": string | null,"model": string | null,"output_tokens": number | null,"owner_id": string,"prompt_version": string | null,"status": Database["public"]['Enums']["processing_status"],"subject_id": string,"topic_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "content"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"is_shared"?: boolean,"kind": Database["public"]['Enums']["ai_output_kind"],"material_id"?: string | null,"model"?: string | null,"owner_id"?: string,"status"?: Database["public"]['Enums']["processing_status"],"subject_id": string,"topic_id"?: string | null,"updated_at"?: string
+                    "content"?: NonNullable<Json>,"cost_usd"?: number | null,"created_at"?: string,"error"?: string | null,"id"?: string,"input_tokens"?: number | null,"is_shared"?: boolean,"kind": Database["public"]['Enums']["ai_output_kind"],"material_id"?: string | null,"model"?: string | null,"output_tokens"?: number | null,"owner_id"?: string,"prompt_version"?: string | null,"status"?: Database["public"]['Enums']["processing_status"],"subject_id": string,"topic_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "content"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"is_shared"?: boolean,"kind"?: Database["public"]['Enums']["ai_output_kind"],"material_id"?: string | null,"model"?: string | null,"owner_id"?: string,"status"?: Database["public"]['Enums']["processing_status"],"subject_id"?: string,"topic_id"?: string | null,"updated_at"?: string
+                    "content"?: NonNullable<Json>,"cost_usd"?: number | null,"created_at"?: string,"error"?: string | null,"id"?: string,"input_tokens"?: number | null,"is_shared"?: boolean,"kind"?: Database["public"]['Enums']["ai_output_kind"],"material_id"?: string | null,"model"?: string | null,"output_tokens"?: number | null,"owner_id"?: string,"prompt_version"?: string | null,"status"?: Database["public"]['Enums']["processing_status"],"subject_id"?: string,"topic_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -277,14 +277,14 @@ isOneToOne: false
                   ]
                 },"materials": {
                   Row: {
-                    "body": string | null,"created_at": string,"duration_seconds": number | null,"error": string | null,"external_url": string | null,"id": string,"kind": Database["public"]['Enums']["material_kind"],"mime_type": string | null,"page_count": number | null,"published_at": string | null,"size_bytes": number | null,"status": Database["public"]['Enums']["processing_status"],"storage_path": string | null,"subject_id": string,"title": string,"topic_id": string,"updated_at": string,"uploaded_by": string
+                    "body": string | null,"created_at": string,"duration_seconds": number | null,"error": string | null,"external_url": string | null,"id": string,"kind": Database["public"]['Enums']["material_kind"],"mime_type": string | null,"page_count": number | null,"published_at": string | null,"sha256": string | null,"size_bytes": number | null,"status": Database["public"]['Enums']["processing_status"],"storage_path": string | null,"subject_id": string,"title": string,"topic_id": string,"updated_at": string,"uploaded_by": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string | null,"created_at"?: string,"duration_seconds"?: number | null,"error"?: string | null,"external_url"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["material_kind"],"mime_type"?: string | null,"page_count"?: number | null,"published_at"?: string | null,"size_bytes"?: number | null,"status"?: Database["public"]['Enums']["processing_status"],"storage_path"?: string | null,"subject_id": string,"title": string,"topic_id": string,"updated_at"?: string,"uploaded_by"?: string
+                    "body"?: string | null,"created_at"?: string,"duration_seconds"?: number | null,"error"?: string | null,"external_url"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["material_kind"],"mime_type"?: string | null,"page_count"?: number | null,"published_at"?: string | null,"sha256"?: string | null,"size_bytes"?: number | null,"status"?: Database["public"]['Enums']["processing_status"],"storage_path"?: string | null,"subject_id": string,"title": string,"topic_id": string,"updated_at"?: string,"uploaded_by"?: string
                   }
                   Update: {
-                    "body"?: string | null,"created_at"?: string,"duration_seconds"?: number | null,"error"?: string | null,"external_url"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["material_kind"],"mime_type"?: string | null,"page_count"?: number | null,"published_at"?: string | null,"size_bytes"?: number | null,"status"?: Database["public"]['Enums']["processing_status"],"storage_path"?: string | null,"subject_id"?: string,"title"?: string,"topic_id"?: string,"updated_at"?: string,"uploaded_by"?: string
+                    "body"?: string | null,"created_at"?: string,"duration_seconds"?: number | null,"error"?: string | null,"external_url"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["material_kind"],"mime_type"?: string | null,"page_count"?: number | null,"published_at"?: string | null,"sha256"?: string | null,"size_bytes"?: number | null,"status"?: Database["public"]['Enums']["processing_status"],"storage_path"?: string | null,"subject_id"?: string,"title"?: string,"topic_id"?: string,"updated_at"?: string,"uploaded_by"?: string
                   }
                   Relationships: [
                     {
@@ -414,8 +414,22 @@ isOneToOne: false
             "accept_invitation":
 { Args: { "p_token": string }; Returns: undefined
                            },
+"claim_ai_job":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ai_output_id": string,"attempts": number,"job_id": number
+            }[]
+                           },
+"finish_ai_job":
+{ Args: { "p_error"?: string,"p_job": number,"p_retry"?: boolean }; Returns: undefined
+                           },
 "join_classroom":
 { Args: { "p_code": string }; Returns: string
+                           },
+"request_material_summary":
+{ Args: { "p_material": string }; Returns: string
+                           },
+"retry_material_summary":
+{ Args: { "p_output": string }; Returns: undefined
                            },
 "start_direct_conversation":
 { Args: { "p_other": string }; Returns: string
