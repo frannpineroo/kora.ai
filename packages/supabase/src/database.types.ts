@@ -433,6 +433,11 @@ isOneToOne: false
                            },
 "start_direct_conversation":
 { Args: { "p_other": string }; Returns: string
+                           },
+"summary_queue_info":
+{ Args: { "p_outputs": (string)[] }; Returns: {
+              "ahead": number,"ai_output_id": string,"attempts": number,"job_status": string,"last_error": string,"max_attempts": number,"run_after": string
+            }[]
                            }
           }
           Enums: {

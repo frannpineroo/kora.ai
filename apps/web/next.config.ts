@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@kora/shared", "@kora/supabase"],
+  transpilePackages: ["@kora/ai", "@kora/shared", "@kora/supabase", "@kora/worker"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

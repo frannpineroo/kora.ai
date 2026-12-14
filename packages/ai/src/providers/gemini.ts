@@ -21,7 +21,13 @@ export function geminiProvider(opts: { client?: GoogleGenAI; model?: string; pai
     name: "gemini",
     model,
     async generate(parts: PromptPart[], system: string) {
-      const ai = opts.client ?? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      // El plan gratis devuelve 503/429 seguido en picos de demanda: reintentar unas veces antes de fallar.
+      const ai =
+        opts.client ??
+        new GoogleGenAI({
+          apiKey: process.env.GEMINI_API_KEY,
+          httpOptions: { retryOptions: { attempts: 4, initialDelay: 3, maxDelay: 30 } },
+        });
       const contents: Part[] = parts.map((p) =>
         p.type === "text"
           ? { text: p.text }
