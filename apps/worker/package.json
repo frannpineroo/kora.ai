@@ -3,9 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Procesa la cola de trabajos de IA: extrae texto de PDFs y genera resúmenes.",
+  "description": "Procesa la cola de trabajos de IA: extrae texto de PDFs, genera resúmenes y embeddings para las consultas.",
   "exports": {
-    "./queue": "./src/queue.ts"
+    "./queue": "./src/queue.ts",
+    "./embed": "./src/embed.ts"
   },
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env src/index.ts",

@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { DetailSkeleton } from "@/components/detail-skeleton";
 import { EditableHeader } from "@/components/editable-header";
+import { ChatIcon } from "@/components/ui/icons";
 import { requireUser } from "@/lib/auth";
 import { subjectColor } from "@/lib/subject-color";
 import { summaryMode } from "@/lib/summaries";
@@ -58,7 +60,7 @@ async function Topic({ params, searchParams }: Pick<PageProps<"/temas/[topicId]"
   return (
     <>
       <header data-subject={subjectColor(topic.subject_id, topic.subjects?.color)} className="flex flex-col gap-4">
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <span aria-hidden="true" className="size-3 shrink-0 rounded-[5px] bg-s" />
           <Breadcrumbs
             items={[
@@ -66,6 +68,15 @@ async function Topic({ params, searchParams }: Pick<PageProps<"/temas/[topicId]"
               { href: `/materias/${topic.subject_id}`, label: topic.subjects?.name ?? "Materia" },
             ]}
           />
+          {initial.length > 0 && (
+            <Link
+              href={`/consultas/nueva?materia=${topic.subject_id}&tema=${topic.id}`}
+              className="ml-auto inline-flex h-9 items-center gap-2 rounded-full border border-line-strong px-4 text-sm font-medium text-fg transition-colors hover:bg-hover"
+            >
+              <ChatIcon size={15} />
+              Preguntar sobre este tema
+            </Link>
+          )}
         </div>
         <EditableHeader
           id={topic.id}

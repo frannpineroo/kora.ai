@@ -33,11 +33,13 @@ export function Sidebar({
   email,
   accountType,
   subjects,
+  consultas = [],
 }: {
   name: string;
   email: string;
   accountType?: string;
   subjects: SidebarSubject[];
+  consultas?: { id: string; title: string }[];
 }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -107,6 +109,8 @@ export function Sidebar({
           />
         </div>
 
+        <RecentConsultas consultas={consultas} onNavigate={close} />
+
         <UserCard name={name} email={email} accountType={accountType} />
       </aside>
     </>
@@ -165,12 +169,49 @@ function MainNav({ onNavigate }: { onNavigate: () => void }) {
       >
         Mis materias
       </NavItem>
+      <NavItem
+        href="/consultas"
+        active={pathname.startsWith("/consultas")}
+        onNavigate={onNavigate}
+        icon={icon("M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM9 10h6M9 14h4")}
+      >
+        Consultas
+      </NavItem>
       <span className="flex h-10 cursor-default items-center gap-3 rounded-full px-3 text-sm font-medium text-faint" title="Muy pronto">
         {icon("M3 9l9-5 9 5-9 5zM7 11.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5")}
         Aulas
         <span className="ml-auto rounded-full border border-line-strong px-2 py-px text-[11px] font-semibold text-muted">Pronto</span>
       </span>
     </nav>
+  );
+}
+
+function RecentConsultas({ consultas, onNavigate }: { consultas: { id: string; title: string }[]; onNavigate: () => void }) {
+  const pathname = usePathname();
+  if (!consultas.length) return null;
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="px-3 pb-1 text-xs font-semibold text-faint">Consultas recientes</p>
+      <ul className="flex flex-col gap-0.5">
+        {consultas.map((c) => {
+          const active = pathname === `/consultas/${c.id}`;
+          return (
+            <li key={c.id}>
+              <Link
+                href={`/consultas/${c.id}`}
+                onClick={onNavigate}
+                aria-current={active ? "page" : undefined}
+                className={`block truncate rounded-2xl px-3 py-2 text-[13px] transition-colors ${
+                  active ? "bg-surface text-fg" : "text-muted hover:bg-hover hover:text-fg"
+                }`}
+              >
+                {c.title}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

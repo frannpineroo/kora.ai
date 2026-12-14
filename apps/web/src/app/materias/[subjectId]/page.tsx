@@ -7,7 +7,7 @@ import { DetailSkeleton } from "@/components/detail-skeleton";
 import { EditableHeader } from "@/components/editable-header";
 import { NotesIllustration } from "@/components/illustrations";
 import { EmptyState } from "@/components/ui/feedback";
-import { ChevronRightIcon } from "@/components/ui/icons";
+import { ChatIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { requireUser } from "@/lib/auth";
 import { subjectColor } from "@/lib/subject-color";
 import { createTopic, deleteSubject, renameSubject } from "../actions";
@@ -69,10 +69,21 @@ async function Subject({ params }: Pick<PageProps<"/materias/[subjectId]">, "par
               subject.topics.length === 1 ? "su tema" : `sus ${subject.topics.length} temas`
             } y todos sus PDFs y resúmenes. No se puede deshacer.`}
           />
-          <p className="text-sm text-fg-soft">
-            {subject.topics.length === 1 ? "1 tema" : `${subject.topics.length} temas`} ·{" "}
-            {pdfTotal === 1 ? "1 PDF" : `${pdfTotal} PDFs`}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="text-sm text-fg-soft">
+              {subject.topics.length === 1 ? "1 tema" : `${subject.topics.length} temas`} ·{" "}
+              {pdfTotal === 1 ? "1 PDF" : `${pdfTotal} PDFs`}
+            </p>
+            {pdfTotal > 0 && (
+              <Link
+                href={`/consultas/nueva?materia=${subject.id}`}
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-[18px] text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-hover"
+              >
+                <ChatIcon size={16} />
+                Preguntarle a kora
+              </Link>
+            )}
+          </div>
         </div>
       </header>
 
