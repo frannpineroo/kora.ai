@@ -1,6 +1,6 @@
 // Tipos del esquema de Supabase.
 // Regenerar después de cada migración con `pnpm db:types` (requiere `pnpm db:start`).
-// Esta primera versión está escrita a mano siguiendo el formato de `supabase gen types`.
+// Esta versión se generó desde la migración 20261214000000_init.sql siguiendo el formato de `supabase gen types`.
 
 export type Json =
   | string
@@ -16,71 +16,89 @@ export type Database = {
       profiles: {
         Row: {
           id: string;
-          full_name: string | null;
+          full_name: string;
           avatar_url: string | null;
+          account_type: Database["public"]["Enums"]["account_type"];
+          locale: string;
           created_at: string;
+          updated_at: string;
         };
         Insert: {
           id: string;
-          full_name?: string | null;
+          full_name?: string;
           avatar_url?: string | null;
+          account_type?: Database["public"]["Enums"]["account_type"];
+          locale?: string;
           created_at?: string;
+          updated_at?: string;
         };
         Update: {
           id?: string;
-          full_name?: string | null;
+          full_name?: string;
           avatar_url?: string | null;
+          account_type?: Database["public"]["Enums"]["account_type"];
+          locale?: string;
           created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
-      subjects: {
+      institutions: {
         Row: {
           id: string;
-          owner_id: string;
           name: string;
-          color: string | null;
+          slug: string;
+          logo_url: string | null;
+          email_domain: string | null;
+          domain_verified_at: string | null;
+          verified_at: string | null;
+          created_by: string;
           created_at: string;
+          updated_at: string;
         };
         Insert: {
           id?: string;
-          owner_id?: string;
           name: string;
-          color?: string | null;
+          slug: string;
+          logo_url?: string | null;
+          email_domain?: string | null;
+          domain_verified_at?: string | null;
+          verified_at?: string | null;
+          created_by?: string;
           created_at?: string;
+          updated_at?: string;
         };
         Update: {
           id?: string;
-          owner_id?: string;
           name?: string;
-          color?: string | null;
+          slug?: string;
+          logo_url?: string | null;
+          email_domain?: string | null;
+          domain_verified_at?: string | null;
+          verified_at?: string | null;
+          created_by?: string;
           created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
-      topics: {
+      institution_members: {
         Row: {
-          id: string;
-          subject_id: string;
-          owner_id: string;
-          name: string;
-          position: number;
+          institution_id: string;
+          user_id: string;
+          role: Database["public"]["Enums"]["institution_role"];
           created_at: string;
         };
         Insert: {
-          id?: string;
-          subject_id: string;
-          owner_id?: string;
-          name: string;
-          position?: number;
+          institution_id: string;
+          user_id: string;
+          role?: Database["public"]["Enums"]["institution_role"];
           created_at?: string;
         };
         Update: {
-          id?: string;
-          subject_id?: string;
-          owner_id?: string;
-          name?: string;
-          position?: number;
+          institution_id?: string;
+          user_id?: string;
+          role?: Database["public"]["Enums"]["institution_role"];
           created_at?: string;
         };
         Relationships: [];
@@ -88,33 +106,42 @@ export type Database = {
       classrooms: {
         Row: {
           id: string;
+          institution_id: string | null;
           name: string;
           description: string | null;
-          institution: string | null;
-          is_public: boolean;
+          period: string | null;
+          visibility: Database["public"]["Enums"]["classroom_visibility"];
           join_code: string;
           created_by: string;
+          archived_at: string | null;
           created_at: string;
+          updated_at: string;
         };
         Insert: {
           id?: string;
+          institution_id?: string | null;
           name: string;
           description?: string | null;
-          institution?: string | null;
-          is_public?: boolean;
+          period?: string | null;
+          visibility?: Database["public"]["Enums"]["classroom_visibility"];
           join_code?: string;
           created_by?: string;
+          archived_at?: string | null;
           created_at?: string;
+          updated_at?: string;
         };
         Update: {
           id?: string;
+          institution_id?: string | null;
           name?: string;
           description?: string | null;
-          institution?: string | null;
-          is_public?: boolean;
+          period?: string | null;
+          visibility?: Database["public"]["Enums"]["classroom_visibility"];
           join_code?: string;
           created_by?: string;
+          archived_at?: string | null;
           created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -139,85 +166,359 @@ export type Database = {
         };
         Relationships: [];
       };
-      materials: {
+      invitations: {
         Row: {
           id: string;
-          owner_id: string;
-          topic_id: string | null;
+          institution_id: string | null;
           classroom_id: string | null;
-          kind: Database["public"]["Enums"]["material_kind"];
-          title: string;
-          storage_path: string | null;
-          source_url: string | null;
-          status: Database["public"]["Enums"]["material_status"];
-          summary: string | null;
+          email: string;
+          role: string;
+          token: string;
+          invited_by: string;
+          expires_at: string;
+          accepted_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          institution_id?: string | null;
+          classroom_id?: string | null;
+          email: string;
+          role: string;
+          token?: string;
+          invited_by?: string;
+          expires_at?: string;
+          accepted_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          institution_id?: string | null;
+          classroom_id?: string | null;
+          email?: string;
+          role?: string;
+          token?: string;
+          invited_by?: string;
+          expires_at?: string;
+          accepted_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      subjects: {
+        Row: {
+          id: string;
+          owner_id: string | null;
+          classroom_id: string | null;
+          name: string;
+          color: string | null;
+          position: number;
+          created_by: string;
           created_at: string;
           updated_at: string;
         };
         Insert: {
           id?: string;
-          owner_id?: string;
-          topic_id?: string | null;
+          owner_id?: string | null;
           classroom_id?: string | null;
-          kind: Database["public"]["Enums"]["material_kind"];
-          title: string;
-          storage_path?: string | null;
-          source_url?: string | null;
-          status?: Database["public"]["Enums"]["material_status"];
-          summary?: string | null;
+          name: string;
+          color?: string | null;
+          position?: number;
+          created_by?: string;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           id?: string;
-          owner_id?: string;
-          topic_id?: string | null;
+          owner_id?: string | null;
           classroom_id?: string | null;
-          kind?: Database["public"]["Enums"]["material_kind"];
-          title?: string;
-          storage_path?: string | null;
-          source_url?: string | null;
-          status?: Database["public"]["Enums"]["material_status"];
-          summary?: string | null;
+          name?: string;
+          color?: string | null;
+          position?: number;
+          created_by?: string;
           created_at?: string;
           updated_at?: string;
         };
         Relationships: [];
       };
-      messages: {
+      topics: {
         Row: {
           id: string;
-          classroom_id: string;
-          sender_id: string;
-          body: string;
+          subject_id: string;
+          parent_topic_id: string | null;
+          title: string;
+          position: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          subject_id: string;
+          parent_topic_id?: string | null;
+          title: string;
+          position?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          subject_id?: string;
+          parent_topic_id?: string | null;
+          title?: string;
+          position?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      materials: {
+        Row: {
+          id: string;
+          topic_id: string;
+          subject_id: string;
+          kind: Database["public"]["Enums"]["material_kind"];
+          title: string;
+          storage_path: string | null;
+          external_url: string | null;
+          body: string | null;
+          mime_type: string | null;
+          size_bytes: number | null;
+          page_count: number | null;
+          duration_seconds: number | null;
+          status: Database["public"]["Enums"]["processing_status"];
+          error: string | null;
+          uploaded_by: string;
+          published_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          topic_id: string;
+          subject_id?: string;
+          kind: Database["public"]["Enums"]["material_kind"];
+          title: string;
+          storage_path?: string | null;
+          external_url?: string | null;
+          body?: string | null;
+          mime_type?: string | null;
+          size_bytes?: number | null;
+          page_count?: number | null;
+          duration_seconds?: number | null;
+          status?: Database["public"]["Enums"]["processing_status"];
+          error?: string | null;
+          uploaded_by?: string;
+          published_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          topic_id?: string;
+          subject_id?: string;
+          kind?: Database["public"]["Enums"]["material_kind"];
+          title?: string;
+          storage_path?: string | null;
+          external_url?: string | null;
+          body?: string | null;
+          mime_type?: string | null;
+          size_bytes?: number | null;
+          page_count?: number | null;
+          duration_seconds?: number | null;
+          status?: Database["public"]["Enums"]["processing_status"];
+          error?: string | null;
+          uploaded_by?: string;
+          published_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      material_chunks: {
+        Row: {
+          id: number;
+          material_id: string;
+          subject_id: string;
+          chunk_index: number;
+          content: string;
+          page: number | null;
+          start_seconds: number | null;
+          token_count: number | null;
+          embedding: string | null;
+        };
+        Insert: {
+          id?: never;
+          material_id: string;
+          subject_id?: string;
+          chunk_index: number;
+          content: string;
+          page?: number | null;
+          start_seconds?: number | null;
+          token_count?: number | null;
+          embedding?: string | null;
+        };
+        Update: {
+          id?: never;
+          material_id?: string;
+          subject_id?: string;
+          chunk_index?: number;
+          content?: string;
+          page?: number | null;
+          start_seconds?: number | null;
+          token_count?: number | null;
+          embedding?: string | null;
+        };
+        Relationships: [];
+      };
+      ai_outputs: {
+        Row: {
+          id: string;
+          material_id: string | null;
+          topic_id: string | null;
+          subject_id: string;
+          kind: Database["public"]["Enums"]["ai_output_kind"];
+          content: Json;
+          model: string | null;
+          status: Database["public"]["Enums"]["processing_status"];
+          owner_id: string;
+          is_shared: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          material_id?: string | null;
+          topic_id?: string | null;
+          subject_id?: string;
+          kind: Database["public"]["Enums"]["ai_output_kind"];
+          content?: Json;
+          model?: string | null;
+          status?: Database["public"]["Enums"]["processing_status"];
+          owner_id?: string;
+          is_shared?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          material_id?: string | null;
+          topic_id?: string | null;
+          subject_id?: string;
+          kind?: Database["public"]["Enums"]["ai_output_kind"];
+          content?: Json;
+          model?: string | null;
+          status?: Database["public"]["Enums"]["processing_status"];
+          owner_id?: string;
+          is_shared?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      conversations: {
+        Row: {
+          id: string;
+          kind: Database["public"]["Enums"]["conversation_kind"];
+          classroom_id: string | null;
+          subject_id: string | null;
+          title: string | null;
+          created_by: string;
+          last_message_at: string | null;
           created_at: string;
         };
         Insert: {
           id?: string;
-          classroom_id: string;
-          sender_id?: string;
-          body: string;
+          kind: Database["public"]["Enums"]["conversation_kind"];
+          classroom_id?: string | null;
+          subject_id?: string | null;
+          title?: string | null;
+          created_by?: string;
+          last_message_at?: string | null;
           created_at?: string;
         };
         Update: {
           id?: string;
-          classroom_id?: string;
-          sender_id?: string;
-          body?: string;
+          kind?: Database["public"]["Enums"]["conversation_kind"];
+          classroom_id?: string | null;
+          subject_id?: string | null;
+          title?: string | null;
+          created_by?: string;
+          last_message_at?: string | null;
           created_at?: string;
+        };
+        Relationships: [];
+      };
+      conversation_members: {
+        Row: {
+          conversation_id: string;
+          user_id: string;
+          last_read_at: string | null;
+        };
+        Insert: {
+          conversation_id: string;
+          user_id: string;
+          last_read_at?: string | null;
+        };
+        Update: {
+          conversation_id?: string;
+          user_id?: string;
+          last_read_at?: string | null;
+        };
+        Relationships: [];
+      };
+      messages: {
+        Row: {
+          id: number;
+          conversation_id: string;
+          sender_id: string | null;
+          role: Database["public"]["Enums"]["message_role"];
+          body: string;
+          citations: Json | null;
+          created_at: string;
+          edited_at: string | null;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: never;
+          conversation_id: string;
+          sender_id?: string | null;
+          role?: Database["public"]["Enums"]["message_role"];
+          body: string;
+          citations?: Json | null;
+          created_at?: string;
+          edited_at?: string | null;
+          deleted_at?: string | null;
+        };
+        Update: {
+          id?: never;
+          conversation_id?: string;
+          sender_id?: string | null;
+          role?: Database["public"]["Enums"]["message_role"];
+          body?: string;
+          citations?: Json | null;
+          created_at?: string;
+          edited_at?: string | null;
+          deleted_at?: string | null;
         };
         Relationships: [];
       };
     };
     Views: { [_ in never]: never };
     Functions: {
-      is_classroom_member: { Args: { cid: string }; Returns: boolean };
-      is_classroom_teacher: { Args: { cid: string }; Returns: boolean };
+      join_classroom: { Args: { p_code: string }; Returns: string };
+      accept_invitation: { Args: { p_token: string }; Returns: undefined };
+      start_direct_conversation: { Args: { p_other: string }; Returns: string };
     };
     Enums: {
-      classroom_role: "teacher" | "student";
-      material_kind: "pdf" | "doc" | "video" | "link" | "note";
-      material_status: "pending" | "processing" | "ready" | "failed";
+      account_type: "student" | "teacher" | "self_learner" | "institution_staff";
+      ai_output_kind: "summary" | "key_points" | "flashcards" | "quiz";
+      classroom_role: "teacher" | "assistant" | "student";
+      classroom_visibility: "private" | "institution" | "public";
+      conversation_kind: "direct" | "classroom" | "ai_tutor";
+      institution_role: "owner" | "admin" | "teacher" | "student";
+      material_kind: "pdf" | "document" | "slides" | "video_file" | "video_url" | "link" | "note";
+      message_role: "user" | "assistant" | "system";
+      processing_status: "pending" | "processing" | "ready" | "failed";
     };
     CompositeTypes: { [_ in never]: never };
   };
