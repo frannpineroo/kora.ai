@@ -39,3 +39,13 @@ jobs:
       # Levanta solo Postgres y aplica las migraciones desde cero.
       - run: supabase db start
       - run: supabase db lint --fail-on error
+      # Los tipos de packages/supabase tienen que coincidir con las migraciones.
+      - name: Tipos al día (pnpm db:types)
+        run: |
+          supabase gen types typescript --local > packages/supabase/src/database.types.ts
+          git diff --exit-code -- packages/supabase/src/database.types.ts
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-types
+          path: packages/supabase/src/database.types.ts
