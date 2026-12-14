@@ -1,0 +1,64 @@
+import { DEFAULT_SUMMARY_MODEL } from "@kora/ai";
+import type { Database } from "@kora/supabase";
+import { createClient } from "@supabase/supabase-js";
+import { setTimeout as sleep } from "node:timers/promises";
+import { PermanentError, claudeSummarizer, processJob, type AdminClient, type Job } from "./process";
+
+const url = process.env.SUPABASE_URL;
+const secretKey = process.env.SUPABASE_SECRET_KEY;
+if (!url || !secretKey) {
+  console.error("Faltan SUPABASE_URL y SUPABASE_SECRET_KEY. Copiá apps/worker/.env.example a .env.");
+  process.exit(1);
+}
+
+const model = process.env.KORA_SUMMARY_MODEL ?? DEFAULT_SUMMARY_MODEL;
+const concurrency = Number(process.env.WORKER_CONCURRENCY ?? 2);
+const pollMs = Number(process.env.WORKER_POLL_MS ?? 3000);
+
+const db: AdminClient = createClient<Database>(url, secretKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+let stopping = false;
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.on(signal, () => {
+    console.log(`Recibí ${signal}: termino los trabajos en curso y salgo.`);
+    stopping = true;
+  });
+}
+
+async function claim(): Promise<Job | null> {
+  const { data, error } = await db.rpc("claim_ai_job");
+  if (error) throw error;
+  return data[0] ?? null;
+}
+
+async function runOne(job: Job) {
+  const started = Date.now();
+  try {
+    await processJob(db, job, claudeSummarizer, model);
+    await db.rpc("finish_ai_job", { p_job: job.job_id });
+    console.log(`Trabajo ${job.job_id} listo en ${((Date.now() - started) / 1000).toFixed(1)} s`);
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    const retry = !(e instanceof PermanentError);
+    console.error(`Trabajo ${job.job_id} falló (intento ${job.attempts}${retry ? "" : ", sin reintento"}): ${message}`);
+    await db.rpc("finish_ai_job", { p_job: job.job_id, p_error: message, p_retry: retry });
+  }
+}
+
+async function loop(slot: number) {
+  while (!stopping) {
+    let job: Job | null = null;
+    try {
+      job = await claim();
+    } catch (e) {
+      console.error(`[${slot}] No pude leer la cola:`, e);
+    }
+    if (job) await runOne(job);
+    else await sleep(pollMs);
+  }
+}
+
+console.log(`Worker de kora.ai: modelo ${model}, ${concurrency} en paralelo.`);
+await Promise.all(Array.from({ length: concurrency }, (_, i) => loop(i)));
