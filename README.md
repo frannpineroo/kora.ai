@@ -91,6 +91,10 @@ Flujo: en `/temas/<id>` el alumno sube un PDF → se guarda en el bucket `materi
 
 La lógica de extracción, proveedores y resumen está en `packages/ai`.
 
+## Poner online
+
+Web en Vercel, base en Supabase y worker en GitHub Actions, todo en planes gratis y configurable solo desde el navegador: ver [docs/deploy.md](docs/deploy.md).
+
 ## Scripts
 
 | Comando | Qué hace |

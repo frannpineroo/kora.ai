@@ -1,0 +1,54 @@
+name: Worker de resúmenes
+
+# Corre el worker en GitHub Actions: cada 5 minutos vacía la cola de resúmenes y sale.
+# Las claves se cargan en Settings → Secrets and variables → Actions (ver docs/deploy.md).
+# GitHub solo corre los programados en la rama por defecto del repo (main) y puede demorarlos unos minutos.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: worker
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: Vaciar la cola
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      KORA_AI_PROVIDER: ${{ vars.KORA_AI_PROVIDER || 'gemini' }}
+      KORA_AI_MODEL: ${{ vars.KORA_AI_MODEL }}
+      GEMINI_PAID: ${{ vars.GEMINI_PAID || 'false' }}
+      WORKER_CONCURRENCY: ${{ vars.WORKER_CONCURRENCY || '1' }}
+      WORKER_ONCE: "true"
+      WORKER_MAX_MINUTES: "15"
+    steps:
+      - name: ¿Están cargadas las claves?
+        id: keys
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SECRET_KEY" ]; then
+            echo "::notice::Faltan los secrets SUPABASE_URL y SUPABASE_SECRET_KEY: no hago nada (ver docs/deploy.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.keys.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.keys.outputs.ready == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.keys.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.keys.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile --filter @kora/worker...
+      - if: steps.keys.outputs.ready == 'true'
+        run: pnpm --filter @kora/worker start

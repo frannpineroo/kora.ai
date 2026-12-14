@@ -23,6 +23,10 @@ const model = provider.model;
 // El plan gratis de Gemini tiene pocos pedidos por minuto: por defecto, de a uno.
 const concurrency = Number(process.env.WORKER_CONCURRENCY ?? 1);
 const pollMs = Number(process.env.WORKER_POLL_MS ?? 3000);
+// WORKER_ONCE=true: vacía la cola y sale (para correrlo programado, por ejemplo en GitHub Actions).
+const once = process.env.WORKER_ONCE === "true" || process.env.WORKER_ONCE === "1";
+const maxMs = Number(process.env.WORKER_MAX_MINUTES ?? 0) * 60_000;
+const deadline = maxMs > 0 ? Date.now() + maxMs : Infinity;
 
 const db: AdminClient = createClient<Database>(url, secretKey, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -57,17 +61,25 @@ async function runOne(job: Job) {
 }
 
 async function loop(slot: number) {
-  while (!stopping) {
+  while (!stopping && Date.now() < deadline) {
     let job: Job | null = null;
     try {
       job = await claim();
     } catch (e) {
       console.error(`[${slot}] No pude leer la cola:`, e);
+      if (once) {
+        process.exitCode = 1;
+        return;
+      }
     }
     if (job) await runOne(job);
+    else if (once) return;
     else await sleep(pollMs);
   }
 }
 
-console.log(`Worker de kora.ai: ${provider.name} (${model}), ${concurrency} en paralelo.`);
+console.log(
+  `Worker de kora.ai: ${provider.name} (${model}), ${concurrency} en paralelo${once ? ", vacía la cola y sale" : ""}.`,
+);
 await Promise.all(Array.from({ length: concurrency }, (_, i) => loop(i)));
+if (once && !process.exitCode) console.log("Cola vacía: listo.");
