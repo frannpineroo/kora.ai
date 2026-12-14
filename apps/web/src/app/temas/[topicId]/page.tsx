@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -24,7 +25,7 @@ async function Topic({ params }: { params: Promise<{ topicId: string }> }) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/");
+  if (!user) redirect("/ingresar");
 
   const { data: topic } = await supabase
     .from("topics")
@@ -52,7 +53,9 @@ async function Topic({ params }: { params: Promise<{ topicId: string }> }) {
   return (
     <>
       <header className="flex flex-col gap-1">
-        <p className="text-sm text-zinc-500">{topic.subjects?.name}</p>
+        <Link href={`/materias/${topic.subject_id}`} className="text-sm text-zinc-500 hover:underline">
+          ← {topic.subjects?.name}
+        </Link>
         <h1 className="text-3xl font-semibold tracking-tight">{topic.title}</h1>
       </header>
       <TopicMaterials

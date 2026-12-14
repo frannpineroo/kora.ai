@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { APP_NAME } from "@kora/shared";
 
 const features = [
@@ -27,6 +28,17 @@ export default function Home() {
         <p className="text-lg text-zinc-600 dark:text-zinc-400">
           Tu espacio de estudio con agentes de IA.
         </p>
+        <div className="flex gap-3">
+          <Link
+            href="/materias"
+            className="rounded-lg bg-zinc-900 px-4 py-2.5 font-medium text-white dark:bg-white dark:text-zinc-900"
+          >
+            Empezar
+          </Link>
+          <Link href="/registro" className="rounded-lg border border-black/15 px-4 py-2.5 dark:border-white/20">
+            Crear cuenta
+          </Link>
+        </div>
       </header>
       <ul className="grid gap-4 sm:grid-cols-2">
         {features.map((f) => (
