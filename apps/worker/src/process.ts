@@ -106,7 +106,7 @@ export async function processJob(db: AdminClient, job: Job, summarizer: Summariz
 
   // 1. Mismo archivo ya resumido con el mismo prompt (e idioma) y modelo: se reutiliza sin llamar a la API.
   const reused = await findReusableSummary(db, sha256, model, promptVersion, output.id);
-  if (reused) {
+  if (reused && (material.status === "ready" || (await copyChunks(db, reused.material_id, material.id, material.subject_id)))) {
     await check(
       db
         .from("ai_outputs")
@@ -182,7 +182,7 @@ async function findReusableSummary(db: AdminClient, sha256: string, model: strin
   if (ids.length === 0) return null;
   const { data, error: e2 } = await db
     .from("ai_outputs")
-    .select("content, model")
+    .select("content, model, material_id")
     .in("material_id", ids)
     .eq("kind", "summary")
     .eq("status", "ready")
@@ -219,6 +219,31 @@ export async function saveChunks(
     await check(db.from("material_chunks").insert(chunks.slice(i, i + 500)));
   }
   await check(db.from("materials").update({ status: "ready" }).eq("id", materialId));
+}
+
+/**
+ * Mismo archivo ya procesado en otro material: copia sus fragmentos (con embeddings)
+ * para poder consultarlo sin volver a leer el PDF. Devuelve false si no había nada para copiar.
+ */
+async function copyChunks(db: AdminClient, fromMaterial: string | null, toMaterial: string, subjectId: string): Promise<boolean> {
+  if (!fromMaterial) return false;
+  const { data: rows, error } = await db
+    .from("material_chunks")
+    .select("chunk_index, content, page, start_seconds, token_count, embedding")
+    .eq("material_id", fromMaterial)
+    .order("chunk_index");
+  if (error) throw error;
+  if (!rows.length) return false;
+  await check(db.from("material_chunks").delete().eq("material_id", toMaterial));
+  const copies = rows.map((r) => ({ ...r, material_id: toMaterial, subject_id: subjectId }));
+  for (let i = 0; i < copies.length; i += 200) {
+    await check(db.from("material_chunks").insert(copies.slice(i, i + 200)));
+  }
+  const { data: source } = await db.from("materials").select("page_count").eq("id", fromMaterial).maybeSingle();
+  await check(
+    db.from("materials").update({ status: "ready", error: null, page_count: source?.page_count ?? null }).eq("id", toMaterial),
+  );
+  return true;
 }
 
 export async function markMaterialFailed(db: AdminClient, materialId: string, message: string) {

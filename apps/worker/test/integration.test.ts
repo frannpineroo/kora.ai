@@ -9,6 +9,7 @@ import { createClient } from "@supabase/supabase-js";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { embedPendingChunks } from "../src/embed";
 import { processJob, type Summarizer } from "../src/process";
 
 const url = process.env.SUPABASE_URL;
@@ -142,6 +143,28 @@ describe.skipIf(!url || !secret || !anon)("flujo PDF → resumen (Supabase local
     expect(calls).toHaveLength(1);
     const { data: reused } = await user.from("ai_outputs").select("status, cost_usd").eq("id", out2!).single();
     expect(reused).toMatchObject({ status: "ready", cost_usd: 0 });
+    // …y se copian sus fragmentos, para poder consultarlo sin volver a leer el PDF.
+    const { count: copied } = await user.from("material_chunks").select("*", { count: "exact", head: true }).eq("material_id", m2);
+    expect(copied).toBe(count);
+    const { data: m2row } = await user.from("materials").select("status, page_count").eq("id", m2).single();
+    expect(m2row).toMatchObject({ status: "ready", page_count: 3 });
+
+    // Embeddings para las consultas: se completan los que faltan y la búsqueda los encuentra.
+    const fakeEmbedder = {
+      model: "fake",
+      embed: async (texts: string[]) => texts.map((t) => Array.from({ length: 1536 }, (_, i) => (t.includes("mitocondrias") ? 1 : 0.5) / (i + 1))),
+    };
+    const { embedded } = await embedPendingChunks(admin, fakeEmbedder, { subjectId: subject!.id });
+    expect(embedded).toBeGreaterThanOrEqual(count!);
+    const { data: ready } = await user.rpc("subject_chat_readiness", { p_subject: subject!.id });
+    expect(ready!.every((r) => r.embedded === r.chunks)).toBe(true);
+    const { data: hits } = await user.rpc("match_material_chunks", {
+      p_subject: subject!.id,
+      p_query: "mitocondrias",
+      p_query_embedding: `[${(await fakeEmbedder.embed(["mitocondrias"]))[0].join(",")}]`,
+    });
+    expect(hits!.length).toBeGreaterThan(0);
+    expect(hits![0].content).toContain("mitocondrias");
 
     // 3. Un error permanente deja el resumen en "failed" sin reintentos.
     const { data: out3 } = await user.rpc("request_material_summary", { p_material: m2 });

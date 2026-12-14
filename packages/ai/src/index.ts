@@ -6,3 +6,5 @@ export * from "./providers";
 export * from "./summary";
 export * from "./docx";
 export * from "./study-plan";
+export * from "./embeddings";
+export * from "./tutor";

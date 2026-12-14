@@ -7,6 +7,8 @@ import { EditableHeader } from "@/components/editable-header";
 import { ModuleView, type ModuleSource, type StudyContent } from "@/components/module/module-view";
 import { shortTitle } from "@/components/subject/source-chip";
 import type { SubjectItem } from "@/components/subject/types";
+import { ButtonLink } from "@/components/ui/button";
+import { ChatIcon } from "@/components/ui/icons";
 import { getT } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { isModuleContent, MODULE_TABS, pageRanges, parseRefs, refRange, type ModuleTab, type SourceRef } from "@/lib/study";
@@ -130,7 +132,7 @@ async function Topic({ params, searchParams }: Pick<PageProps<"/[lang]/temas/[to
   return (
     <div data-subject={subjectColor(topic.subject_id, topic.subjects?.color)} className="flex flex-col gap-7">
       <header className="flex flex-col gap-3.5">
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <span aria-hidden="true" className="size-3 shrink-0 rounded-[5px] bg-s" />
           <Breadcrumbs
             items={[
@@ -138,6 +140,21 @@ async function Topic({ params, searchParams }: Pick<PageProps<"/[lang]/temas/[to
               { href: `/materias/${topic.subject_id}`, label: subjectName },
             ]}
           />
+          {sources.length > 0 && (
+            <ButtonLink
+              // Los módulos de la IA citan páginas de PDFs de toda la materia: la consulta abarca la materia.
+              href={
+                topic.origin === "ai" || own.length === 0
+                  ? `/consultas/nueva?materia=${topic.subject_id}`
+                  : `/consultas/nueva?materia=${topic.subject_id}&tema=${topic.id}`
+              }
+              size="sm"
+              className="ml-auto"
+              icon={<ChatIcon size={15} />}
+            >
+              {topic.origin === "ai" ? t.consultas.askKora : t.consultas.askTopic}
+            </ButtonLink>
+          )}
         </div>
         {index > 0 && <p className="text-[13px] font-semibold text-s">{t.module.eyebrow(index)}</p>}
         <EditableHeader

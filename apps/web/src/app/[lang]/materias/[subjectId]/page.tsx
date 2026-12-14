@@ -11,7 +11,7 @@ import { SourcesPanel } from "@/components/subject/sources-panel";
 import { SubjectTabs } from "@/components/subject/subject-tabs";
 import type { PlanOutput, SourceRow, SubjectItem, TopicRow } from "@/components/subject/types";
 import { ButtonLink } from "@/components/ui/button";
-import { PlusIcon } from "@/components/ui/icons";
+import { ChatIcon, PlusIcon } from "@/components/ui/icons";
 import { getT } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { daysUntil, isModuleContent, SUBJECT_VIEWS, type SubjectView } from "@/lib/study";
@@ -171,9 +171,16 @@ async function Subject({ params, searchParams }: Pick<PageProps<"/[lang]/materia
           />
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="text-sm text-fg-soft">{stats.join(" · ")}</p>
-            <ButtonLink href={`/materias/${subject.id}?vista=fuentes`} variant="primary" icon={<PlusIcon size={16} />}>
-              {w.addSources}
-            </ButtonLink>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {sources.length > 0 && (
+                <ButtonLink href={`/consultas/nueva?materia=${subject.id}`} icon={<ChatIcon size={16} />}>
+                  {t.consultas.askKora}
+                </ButtonLink>
+              )}
+              <ButtonLink href={`/materias/${subject.id}?vista=fuentes`} variant="primary" icon={<PlusIcon size={16} />}>
+                {w.addSources}
+              </ButtonLink>
+            </div>
           </div>
         </div>
       </header>

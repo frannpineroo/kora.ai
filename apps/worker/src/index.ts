@@ -1,7 +1,8 @@
-import { missingApiKey, providerFromEnv } from "@kora/ai";
+import { geminiEmbedder, missingApiKey, providerFromEnv } from "@kora/ai";
 import type { Database } from "@kora/supabase";
 import { createClient } from "@supabase/supabase-js";
 import { setTimeout as sleep } from "node:timers/promises";
+import { embedPendingChunks } from "./embed";
 import { providerSummarizer, type AdminClient, type Job } from "./process";
 import { claimJob, drainQueue, runJob } from "./queue";
 
@@ -29,6 +30,10 @@ const once = process.env.WORKER_ONCE === "true" || process.env.WORKER_ONCE === "
 const maxMs = Number(process.env.WORKER_MAX_MINUTES ?? 0) * 60_000;
 const deadline = maxMs > 0 ? Date.now() + maxMs : Infinity;
 
+// Embeddings para las consultas: siempre con Gemini (plan gratis), aunque los resúmenes usen Claude.
+const embedder = process.env.GEMINI_API_KEY ? geminiEmbedder() : null;
+if (!embedder) console.warn("Sin GEMINI_API_KEY: no se generan embeddings para las consultas.");
+
 const db: AdminClient = createClient<Database>(url, secretKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
@@ -46,6 +51,10 @@ async function loop(slot: number) {
     // Vacía la cola y sale; si algo vuelve a la cola para reintentar, espera hasta 3 minutos.
     try {
       await drainQueue(db, summarizer, model, { deadline, pollMs, waitForRetriesMs: 3 * 60_000, shouldStop: () => stopping });
+      if (embedder && slot === 0) {
+        const { embedded, stoppedBy } = await embedPendingChunks(db, embedder, { deadline });
+        if (embedded || stoppedBy) console.log(`Embeddings: ${embedded} fragmentos${stoppedBy ? ` (cortó por ${stoppedBy})` : ""}.`);
+      }
     } catch (e) {
       console.error(`[${slot}] No pude leer la cola:`, e);
       process.exitCode = 1;
@@ -59,8 +68,20 @@ async function loop(slot: number) {
     } catch (e) {
       console.error(`[${slot}] No pude leer la cola:`, e);
     }
-    if (job) await runJob(db, job, summarizer, model);
-    else await sleep(pollMs);
+    if (job) {
+      await runJob(db, job, summarizer, model);
+      continue;
+    }
+    // Sin resúmenes pendientes: aprovecha para completar embeddings, de a poco.
+    let embedded = 0;
+    if (embedder && slot === 0) {
+      try {
+        ({ embedded } = await embedPendingChunks(db, embedder, { maxChunks: 40 }));
+      } catch (e) {
+        console.error(`[${slot}] No pude generar embeddings:`, e);
+      }
+    }
+    if (!embedded) await sleep(pollMs);
   }
 }
 
