@@ -39,13 +39,13 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     password,
     options: {
       data: metadata,
-      emailRedirectTo: `${await origin()}/auth/confirm?next=/materias`,
+      emailRedirectTo: `${await origin()}/auth/confirm?next=/`,
     },
   });
   if (error) return { error: translate(error.code, error.message), email };
 
   // Con "Confirm email" apagado en Supabase, la sesión ya viene creada.
-  if (data.session) redirect("/materias");
+  if (data.session) redirect("/");
 
   return {
     notice: `Te mandamos un mail a ${email}. Abrí el link para confirmar tu cuenta y vas a entrar directo.`,

@@ -1,6 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Breadcrumbs } from "@/components/breadcrumbs";
+import { DetailSkeleton } from "@/components/detail-skeleton";
 import { EditableHeader } from "@/components/editable-header";
 import { requireUser } from "@/lib/auth";
 import { summaryMode } from "@/lib/summaries";
@@ -9,8 +10,8 @@ import { TopicMaterials, type MaterialWithSummary, type QueueInfo } from "./topi
 
 export default function TopicPage({ params }: PageProps<"/temas/[topicId]">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-16">
-      <Suspense fallback={<p className="text-sm text-zinc-500">Cargando el tema…</p>}>
+    <main className="mx-auto flex w-full max-w-[880px] flex-1 flex-col gap-8 px-5 py-10 sm:px-8">
+      <Suspense fallback={<DetailSkeleton />}>
         <Topic params={params} />
       </Suspense>
     </main>
@@ -53,17 +54,21 @@ async function Topic({ params }: Pick<PageProps<"/temas/[topicId]">, "params">) 
 
   return (
     <>
-      <header className="flex flex-col gap-1">
-        <Link href={`/materias/${topic.subject_id}`} className="text-sm text-zinc-500 hover:underline">
-          ← {topic.subjects?.name}
-        </Link>
+      <header className="flex flex-col gap-3">
+        <Breadcrumbs
+          items={[
+            { href: "/materias", label: "Materias" },
+            { href: `/materias/${topic.subject_id}`, label: topic.subjects?.name ?? "Materia" },
+          ]}
+        />
         <EditableHeader
           id={topic.id}
           field="title"
           value={topic.title}
+          noun="tema"
           rename={renameTopic}
           remove={deleteTopic}
-          deleteWarning={`Se borran el tema, sus ${initial.length} materiales y sus resúmenes. No se puede deshacer.`}
+          deleteWarning={`Se borran el tema, ${initial.length === 1 ? "su PDF" : `sus ${initial.length} PDFs`} y sus resúmenes. No se puede deshacer.`}
         />
       </header>
       <TopicMaterials

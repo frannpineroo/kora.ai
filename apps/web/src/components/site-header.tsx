@@ -1,21 +1,29 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { APP_NAME } from "@kora/shared";
-import { signOut } from "@/app/auth-actions";
 import { getSessionUser } from "@/lib/auth";
+import { ButtonLink } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/feedback";
+import { NavLinks, UserMenu } from "./site-nav";
 
 export function SiteHeader() {
   return (
-    <header className="border-b border-black/10 dark:border-white/15">
-      <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-6 py-3">
-        <Link href="/" className="font-semibold tracking-tight">
-          {APP_NAME}
-        </Link>
-        <Suspense fallback={<span className="text-sm text-zinc-400">…</span>}>
+    <header className="sticky top-0 z-40 border-b border-line/70 bg-bg/85 backdrop-blur-md">
+      <div className="mx-auto flex h-16 w-full max-w-[1120px] items-center gap-4 px-5 sm:gap-8 sm:px-8">
+        <Logo />
+        <Suspense fallback={<Skeleton className="ml-auto h-9 w-40" />}>
           <UserNav />
         </Suspense>
       </div>
     </header>
+  );
+}
+
+export function Logo() {
+  return (
+    <Link href="/" className="flex items-center gap-2 rounded-md font-display text-xl font-bold tracking-tight text-fg">
+      <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-accent" />
+      kora<span className="-ml-2 font-medium text-faint">.ai</span>
+    </Link>
   );
 }
 
@@ -24,25 +32,23 @@ async function UserNav() {
 
   if (!user) {
     return (
-      <nav className="flex items-center gap-4 text-sm">
-        <Link href="/ingresar">Ingresar</Link>
-        <Link href="/registro" className="rounded-lg bg-zinc-900 px-3 py-1.5 text-white dark:bg-white dark:text-zinc-900">
+      <nav aria-label="Cuenta" className="ml-auto flex items-center gap-2">
+        <ButtonLink href="/ingresar" variant="ghost" size="sm">
+          Ingresar
+        </ButtonLink>
+        <ButtonLink href="/registro" variant="primary" size="sm">
           Crear cuenta
-        </Link>
+        </ButtonLink>
       </nav>
     );
   }
 
-  const name = user.name || user.email;
   return (
-    <nav className="flex items-center gap-4 text-sm">
-      <Link href="/materias">Mis materias</Link>
-      <span className="hidden text-zinc-500 sm:inline">{name}</span>
-      <form action={signOut}>
-        <button type="submit" className="text-zinc-500 underline">
-          Salir
-        </button>
-      </form>
-    </nav>
+    <>
+      <NavLinks />
+      <div className="ml-auto">
+        <UserMenu name={user.name ?? ""} email={user.email ?? ""} />
+      </div>
+    </>
   );
 }

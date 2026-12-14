@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthForm } from "@/components/auth-form";
+import { AuthShell } from "@/components/auth-shell";
 
 export const metadata: Metadata = { title: "Ingresar · kora.ai" };
 
 export default function LoginPage({ searchParams }: PageProps<"/ingresar">) {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-6 py-16">
-      <h1 className="text-2xl font-semibold tracking-tight">Ingresá a kora.ai</h1>
+    <AuthShell title="Ingresá a kora" subtitle="Seguí estudiando donde lo dejaste.">
       <Suspense fallback={<AuthForm mode="login" />}>
         <LoginForm searchParams={searchParams} />
       </Suspense>
-    </main>
+    </AuthShell>
   );
 }
 

@@ -29,5 +29,5 @@ export async function requireUser() {
 /** Solo acepta rutas internas para no redirigir a otro sitio. */
 export function safeNext(value: FormDataEntryValue | string | null | undefined): string {
   const next = typeof value === "string" ? value : "";
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/materias";
+  return next.startsWith("/") && !next.startsWith("//") ? next : "/";
 }

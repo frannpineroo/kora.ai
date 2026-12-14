@@ -5,7 +5,7 @@ import { supabaseAnonKey, supabaseUrl } from "./env";
 
 /** Rutas que piden sesión: sin usuario, se manda a /ingresar. */
 const PRIVATE_PREFIXES = ["/materias", "/temas"];
-/** Rutas de invitado: con sesión, se manda a /materias. */
+/** Rutas de invitado: con sesión, se manda al inicio. */
 const GUEST_ONLY = ["/ingresar", "/registro"];
 
 /**
@@ -48,7 +48,7 @@ export async function updateSession(request: NextRequest) {
 
   if (user && GUEST_ONLY.includes(pathname)) {
     const url = request.nextUrl.clone();
-    url.pathname = "/materias";
+    url.pathname = "/";
     url.search = "";
     return redirectWithCookies(url, response);
   }

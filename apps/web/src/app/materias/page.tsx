@@ -1,23 +1,42 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { CreateForm } from "@/components/create-form";
+import { CreateDialog } from "@/components/create-dialog";
+import { SubjectCard } from "@/components/subject-card";
+import { Alert, EmptyState, Skeleton } from "@/components/ui/feedback";
+import { BookIcon } from "@/components/ui/icons";
 import { requireUser } from "@/lib/auth";
+import { subjectColor } from "@/lib/subject-color";
 import { createSubject } from "./actions";
 
 export const metadata: Metadata = { title: "Mis materias · kora.ai" };
 
+function NewSubject({ label = "Nueva materia" }: { label?: string }) {
+  return (
+    <CreateDialog
+      action={createSubject}
+      name="name"
+      label="Nombre de la materia"
+      placeholder="Ej.: Análisis Matemático I"
+      title="Nueva materia"
+      description="Después vas a poder armar temas adentro y subir tus PDFs."
+      triggerLabel={label}
+      submitLabel="Crear materia"
+      tour="new-subject"
+    />
+  );
+}
+
 export default function SubjectsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-12">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-semibold tracking-tight">Mis materias</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">
-          Creá una materia, adentro armá temas y subí tus PDFs para resumirlos.
-        </p>
+    <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-8 px-5 py-10 sm:px-8 sm:py-12">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Mis materias</h1>
+          <p className="text-muted">Cada materia tiene temas, y cada tema tus PDFs y resúmenes.</p>
+        </div>
+        <NewSubject />
       </header>
-      <CreateForm action={createSubject} name="name" placeholder="Ej.: Análisis Matemático I" submitLabel="Crear materia" />
-      <Suspense fallback={<p className="text-sm text-zinc-500">Cargando materias…</p>}>
+      <Suspense fallback={<SubjectGridSkeleton />}>
         <SubjectList />
       </Suspense>
     </main>
@@ -28,29 +47,49 @@ async function SubjectList() {
   const { supabase, user } = await requireUser();
   const { data: subjects, error } = await supabase
     .from("subjects")
-    .select("id, name, topics(count)")
+    .select("id, name, color, topics(count), materials(count)")
     .eq("owner_id", user.id)
     .order("created_at", { ascending: false });
 
-  if (error) return <p className="text-sm text-red-600">No se pudieron cargar las materias: {error.message}</p>;
-  if (!subjects?.length) return <p className="text-sm text-zinc-500">Todavía no tenés materias.</p>;
+  if (error) {
+    return (
+      <Alert title="No se pudieron cargar tus materias">
+        Revisá tu conexión y recargá la página. ({error.message})
+      </Alert>
+    );
+  }
+  if (!subjects?.length) {
+    return (
+      <EmptyState icon={<BookIcon size={28} />} title="Todavía no tenés materias">
+        Creá la primera, por ejemplo “Análisis Matemático I”, y adentro vas a poder armar temas y subir tus apuntes.
+      </EmptyState>
+    );
+  }
 
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
-      {subjects.map((s) => {
-        const count = s.topics[0]?.count ?? 0;
-        return (
-          <li key={s.id}>
-            <Link
-              href={`/materias/${s.id}`}
-              className="block rounded-xl border border-black/10 p-4 hover:bg-black/[.03] dark:border-white/15 dark:hover:bg-white/[.04]"
-            >
-              <p className="font-medium">{s.name}</p>
-              <p className="text-sm text-zinc-500">{count === 1 ? "1 tema" : `${count} temas`}</p>
-            </Link>
-          </li>
-        );
-      })}
+    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {subjects.map((s) => (
+        <li key={s.id}>
+          <SubjectCard
+            id={s.id}
+            name={s.name}
+            color={subjectColor(s.id, s.color)}
+            topics={s.topics[0]?.count ?? 0}
+            materials={s.materials[0]?.count ?? 0}
+          />
+        </li>
+      ))}
     </ul>
+  );
+}
+
+function SubjectGridSkeleton() {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+      <span className="sr-only">Cargando materias…</span>
+      {[0, 1, 2].map((i) => (
+        <Skeleton key={i} className="h-32 rounded-2xl" />
+      ))}
+    </div>
   );
 }
