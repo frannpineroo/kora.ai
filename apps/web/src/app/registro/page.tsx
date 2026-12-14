@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Crear cuenta · kora.ai" };
 
 export default function SignUpPage() {
   return (
-    <AuthShell title="Creá tu cuenta" subtitle="Gratis. En un minuto estás subiendo tu primer PDF.">
+    <AuthShell mode="signup" title="Creá tu cuenta" subtitle="Gratis. En un minuto estás subiendo tu primer PDF.">
       <AuthForm mode="signup" />
     </AuthShell>
   );

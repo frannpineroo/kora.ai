@@ -20,7 +20,7 @@ const STEPS: Step[] = [
   {
     target: "user-menu",
     title: "Tu cuenta",
-    body: "Desde acá podés volver a ver este tour cuando quieras, o salir de kora.",
+    body: "Acá elegís el modo claro u oscuro, podés volver a ver este tour cuando quieras, o salir de kora.",
   },
 ];
 
@@ -150,7 +150,7 @@ export function WelcomeTour({ userId, firstName }: { userId: string; firstName?:
     return (
       <div
         role="status"
-        className="fixed inset-x-4 bottom-6 z-[70] mx-auto flex max-w-md animate-pop items-center gap-3 rounded-xl border border-line bg-raised px-4 py-3 text-sm shadow-pop"
+        className="fixed inset-x-4 bottom-6 z-[70] mx-auto flex max-w-md animate-pop items-center gap-3 rounded-full border border-line bg-raised py-2.5 pl-3 pr-5 text-sm shadow-pop"
       >
         <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-accent-fg">
           <CheckIcon size={14} />
@@ -170,12 +170,12 @@ export function WelcomeTour({ userId, firstName }: { userId: string; firstName?:
           role="dialog"
           aria-modal="true"
           aria-labelledby="tour-title"
-          className="flex w-full max-w-[460px] animate-pop flex-col items-center gap-3.5 rounded-[20px] border border-line-strong bg-raised p-8 text-center shadow-pop"
+          className="flex w-full max-w-[460px] animate-pop flex-col items-center gap-3.5 rounded-[28px] border border-line-strong bg-raised p-9 text-center shadow-pop"
         >
-          <span className="mb-1 flex size-14 items-center justify-center rounded-2xl bg-accent font-display text-2xl font-bold text-accent-fg">
+          <span className="mb-1 flex size-14 items-center justify-center rounded-full bg-accent font-display text-2xl italic text-accent-fg">
             k
           </span>
-          <h2 id="tour-title" className="font-display text-[26px] font-semibold leading-tight tracking-tight">
+          <h2 id="tour-title" className="font-display text-[30px] font-normal leading-tight tracking-tight">
             {firstName ? `Te damos la bienvenida a kora, ${firstName}` : "Te damos la bienvenida a kora"}
           </h2>
           <p className="text-muted">
@@ -215,7 +215,7 @@ export function WelcomeTour({ userId, firstName }: { userId: string; firstName?:
       <div className="fixed right-0" style={{ top: rect.top, height: rect.height, left: rect.left + rect.width }} />
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed animate-ring rounded-[14px] transition-all duration-300 ease-out"
+        className="pointer-events-none fixed animate-ring rounded-[22px] transition-all duration-300 ease-out"
         style={{
           top: rect.top,
           left: rect.left,
@@ -231,7 +231,7 @@ export function WelcomeTour({ userId, firstName }: { userId: string; firstName?:
         aria-modal="true"
         aria-labelledby="tour-step-title"
         aria-describedby="tour-step-body"
-        className="fixed flex animate-pop flex-col gap-2.5 rounded-[14px] border border-line-strong bg-raised p-5 shadow-pop"
+        className="fixed flex animate-pop flex-col gap-2.5 rounded-[24px] border border-line-strong bg-raised p-6 shadow-pop"
         style={{
           width,
           left,
@@ -245,10 +245,10 @@ export function WelcomeTour({ userId, firstName }: { userId: string; firstName?:
           }`}
           style={{ left: arrowLeft }}
         />
-        <span className="text-xs font-semibold uppercase tracking-[0.06em] text-accent-text">
+        <span className="text-xs font-semibold text-accent-text">
           Paso {step} de {total}
         </span>
-        <h2 id="tour-step-title" className="font-display text-lg font-semibold leading-snug">
+        <h2 id="tour-step-title" className="font-display text-[22px] font-normal leading-snug">
           {current.title}
         </h2>
         <p id="tour-step-body" className="text-sm text-muted">

@@ -4,12 +4,9 @@ export function DetailSkeleton() {
   return (
     <div className="flex flex-col gap-8" aria-busy="true">
       <span className="sr-only">Cargando…</span>
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-10 w-2/3" />
-      </div>
-      <Skeleton className="h-20 rounded-2xl" />
-      <Skeleton className="h-20 rounded-2xl" />
+      <Skeleton className="h-[220px] rounded-[28px]" />
+      <Skeleton className="h-[76px] rounded-[22px]" />
+      <Skeleton className="h-[76px] rounded-[22px]" />
     </div>
   );
 }

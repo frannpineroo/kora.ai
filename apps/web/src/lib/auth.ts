@@ -3,7 +3,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-export type SessionUser = { id: string; email?: string; name?: string };
+export type SessionUser = { id: string; email?: string; name?: string; accountType?: string };
 
 /**
  * Usuario de la sesión, o null. Usa getClaims: valida el JWT sin ir a Supabase
@@ -14,7 +14,12 @@ export async function getSessionUser() {
   const { data } = await supabase.auth.getClaims();
   const c = data?.claims;
   const user: SessionUser | null = c
-    ? { id: c.sub, email: c.email, name: (c.user_metadata?.full_name as string | undefined) || undefined }
+    ? {
+        id: c.sub,
+        email: c.email,
+        name: (c.user_metadata?.full_name as string | undefined) || undefined,
+        accountType: (c.user_metadata?.account_type as string | undefined) || undefined,
+      }
     : null;
   return { supabase, user };
 }

@@ -6,18 +6,18 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md";
 
 const base =
-  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-[10px] font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-accent font-semibold text-accent-fg hover:bg-accent-hover",
-  secondary: "border border-line bg-surface text-fg hover:border-line-strong hover:bg-hover",
+  secondary: "border border-line-strong bg-transparent text-fg hover:bg-hover",
   ghost: "text-muted hover:bg-hover hover:text-fg",
   danger: "bg-danger-solid font-semibold text-white hover:brightness-110",
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-9 px-3.5 text-sm",
-  md: "h-11 px-5 text-[15px]",
+  sm: "h-9 px-4 text-sm",
+  md: "h-11 px-[22px] text-sm",
 };
 
 /** Clases de botón para usar en cualquier elemento (botón, link, label). */
@@ -27,7 +27,7 @@ export function buttonStyles({
   full,
   className,
 }: { variant?: ButtonVariant; size?: ButtonSize; full?: boolean; className?: string } = {}) {
-  return [base, variants[variant], sizes[size], full ? "w-full" : "", className ?? ""].join(" ");
+  return [base, variants[variant], sizes[size], full ? "w-full min-w-0 flex-1" : "shrink-0", className ?? ""].join(" ");
 }
 
 type ButtonProps = ComponentProps<"button"> & {
@@ -98,7 +98,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={[
-        "inline-flex shrink-0 items-center justify-center rounded-[10px] text-muted transition-colors hover:bg-hover hover:text-fg disabled:opacity-55",
+        "inline-flex shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-hover hover:text-fg disabled:opacity-55",
         size === "sm" ? "size-9" : "size-10",
         className ?? "",
       ].join(" ")}

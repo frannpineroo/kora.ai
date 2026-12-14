@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Ingresar · kora.ai" };
 
 export default function LoginPage({ searchParams }: PageProps<"/ingresar">) {
   return (
-    <AuthShell title="Ingresá a kora" subtitle="Seguí estudiando donde lo dejaste.">
+    <AuthShell mode="login" title="Ingresá a kora" subtitle="Seguí estudiando donde lo dejaste.">
       <Suspense fallback={<AuthForm mode="login" />}>
         <LoginForm searchParams={searchParams} />
       </Suspense>

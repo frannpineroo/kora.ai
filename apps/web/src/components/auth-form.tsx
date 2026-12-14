@@ -34,10 +34,10 @@ export function AuthForm({
   if (state.notice) {
     return (
       <div role="status" className="flex flex-col items-center gap-3 text-center">
-        <span className="flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent-text">
+        <span className="flex size-14 items-center justify-center rounded-full bg-accent-soft text-accent-text">
           <MailIcon />
         </span>
-        <h2 className="font-display text-xl font-semibold">Revisá tu correo</h2>
+        <h2 className="font-display text-[26px] font-normal">Revisá tu correo</h2>
         <p className="text-muted">{state.notice}</p>
         <p className="text-sm text-muted">
           ¿Ya confirmaste?{" "}
@@ -85,7 +85,7 @@ export function AuthForm({
             onClick={() => setShowPassword((v) => !v)}
             aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
             aria-pressed={showPassword}
-            className="absolute right-1 top-1 inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-fg"
+            className="absolute right-1.5 top-1.5 inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
           >
             {showPassword ? <EyeOffIcon /> : <EyeIcon />}
           </button>
@@ -94,12 +94,12 @@ export function AuthForm({
 
       {mode === "signup" && (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1.5 text-sm font-medium">¿Cómo vas a usar kora?</legend>
+          <legend className="mb-2 text-[13px] text-fg-soft">¿Cómo vas a usar kora?</legend>
           <div className="grid grid-cols-2 gap-2">
             {ACCOUNT_LABELS.map(([value, label]) => (
               <label
                 key={value}
-                className="flex h-11 cursor-pointer items-center gap-2.5 rounded-[10px] border border-line bg-surface px-3 text-sm font-medium transition-colors hover:border-line-strong has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent"
+                className="flex h-11 cursor-pointer items-center gap-2.5 rounded-full border border-line-strong bg-surface px-4 text-sm font-medium transition-colors hover:border-line-strong has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent"
               >
                 <input
                   type="radio"

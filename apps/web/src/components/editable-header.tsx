@@ -39,7 +39,7 @@ export function EditableHeader({
 
   return (
     <div className="flex items-start gap-3">
-      <h1 className="min-w-0 flex-1 break-words font-display text-3xl font-semibold tracking-tight sm:text-[34px] sm:leading-tight">
+      <h1 className="min-w-0 flex-1 break-words font-display text-4xl font-normal leading-[1.08] tracking-tight sm:text-[44px]">
         {value}
       </h1>
       <ActionsMenu

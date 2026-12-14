@@ -39,7 +39,7 @@ export function Alert({
   action?: ReactNode;
 }) {
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={`flex gap-3 rounded-xl border px-4 py-3.5 text-sm ${alertTone[tone]}`}>
+    <div role={tone === "danger" ? "alert" : "status"} className={`flex gap-3 rounded-2xl border px-4 py-3.5 text-sm ${alertTone[tone]}`}>
       <AlertIcon size={20} className="mt-px shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         {title && <p className="font-semibold">{title}</p>}
@@ -50,23 +50,31 @@ export function Alert({
   );
 }
 
+/** Estado vacío: ilustración (o ícono), título en Fraunces, una línea y la acción. */
 export function EmptyState({
   icon,
+  illustration,
   title,
   children,
   action,
+  footer,
 }: {
-  icon: ReactNode;
+  icon?: ReactNode;
+  illustration?: ReactNode;
   title: string;
   children?: ReactNode;
   action?: ReactNode;
+  footer?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line-strong px-6 py-14 text-center">
-      <div className="mb-1 flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent-text">{icon}</div>
-      <h2 className="font-display text-xl font-semibold">{title}</h2>
-      {children && <p className="max-w-md text-muted">{children}</p>}
-      {action && <div className="mt-2">{action}</div>}
+    <div className="flex flex-col items-center gap-4 rounded-[28px] border border-line bg-surface px-6 py-14 text-center">
+      {illustration ?? (
+        <div className="mb-1 flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent-text">{icon}</div>
+      )}
+      <h2 className="mt-2 font-display text-[28px] font-normal leading-tight tracking-tight">{title}</h2>
+      {children && <p className="max-w-md text-[15px] text-muted">{children}</p>}
+      {action && <div className="mt-3">{action}</div>}
+      {footer && <div className="mt-3 text-[13px] text-faint">{footer}</div>}
     </div>
   );
 }
@@ -81,7 +89,7 @@ const badgeTone: Record<BadgeTone, string> = {
 
 export function Badge({ tone = "neutral", children }: { tone?: BadgeTone; children: ReactNode }) {
   return (
-    <span className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium ${badgeTone[tone]}`}>
+    <span className={`inline-flex h-[26px] shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold ${badgeTone[tone]}`}>
       {children}
     </span>
   );

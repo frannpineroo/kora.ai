@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 
 export const inputStyles =
-  "h-11 w-full rounded-[10px] border border-line bg-surface px-3.5 text-[15px] text-fg placeholder:text-faint outline-none transition-[border-color,box-shadow] hover:border-line-strong focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)] aria-[invalid=true]:border-danger disabled:opacity-60";
+  "h-12 w-full rounded-2xl border border-line-strong bg-surface px-[18px] text-[15px] text-fg placeholder:text-faint outline-none transition-[border-color,box-shadow] hover:border-line-strong focus:border-accent focus:shadow-[0_0_0_4px_var(--accent-soft)] aria-[invalid=true]:border-danger disabled:opacity-60";
 
 export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={`${inputStyles} ${className}`} {...props} />;
@@ -28,7 +28,7 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <label className="flex flex-col gap-1.5 text-sm font-medium">
+    <label className="flex flex-col gap-2 text-[13px] font-medium text-fg-soft">
       <span>{label}</span>
       {children}
       {error ? (

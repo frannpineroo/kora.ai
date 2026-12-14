@@ -38,13 +38,13 @@ export function Dialog({
         if (e.target === e.currentTarget) onClose();
       }}
       aria-labelledby="dialog-title"
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line-strong bg-raised p-0 text-fg shadow-pop open:animate-pop"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[28px] border border-line-strong bg-raised p-0 text-fg shadow-pop open:animate-pop"
     >
       {open && (
-        <div className="flex flex-col gap-5 p-6">
+        <div className="flex flex-col gap-5 p-7">
           <div className="flex items-start gap-4">
             <div className="flex flex-1 flex-col gap-1">
-              <h2 id="dialog-title" className="font-display text-xl font-semibold">
+              <h2 id="dialog-title" className="font-display text-2xl font-normal leading-tight">
                 {title}
               </h2>
               {description && <p className="text-sm text-muted">{description}</p>}
@@ -53,7 +53,7 @@ export function Dialog({
               type="button"
               onClick={onClose}
               aria-label="Cerrar"
-              className="-mr-2 -mt-1 inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-fg"
+              className="-mr-2 -mt-1 inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
             >
               <CloseIcon />
             </button>

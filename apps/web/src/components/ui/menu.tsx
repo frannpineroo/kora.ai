@@ -57,8 +57,8 @@ export function ActionsMenu({ label, items, align = "end" }: { label: string; it
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex size-10 items-center justify-center rounded-[10px] border transition-colors ${
-          open ? "border-line-strong bg-hover text-fg" : "border-line bg-surface text-muted hover:bg-hover hover:text-fg"
+        className={`inline-flex size-11 items-center justify-center rounded-full border transition-colors ${
+          open ? "border-line-strong bg-hover text-fg" : "border-line-strong bg-transparent text-muted hover:bg-hover hover:text-fg"
         }`}
       >
         <DotsIcon />
@@ -68,7 +68,7 @@ export function ActionsMenu({ label, items, align = "end" }: { label: string; it
           id={id}
           role="menu"
           onKeyDown={onMenuKey}
-          className={`absolute top-12 z-30 flex w-52 animate-pop flex-col rounded-xl border border-line-strong bg-raised p-1.5 shadow-pop ${
+          className={`absolute top-[52px] z-30 flex w-56 animate-pop flex-col rounded-2xl border border-line-strong bg-raised p-1.5 shadow-pop ${
             align === "end" ? "right-0" : "left-0"
           }`}
         >
@@ -81,7 +81,7 @@ export function ActionsMenu({ label, items, align = "end" }: { label: string; it
                 setOpen(false);
                 item.onSelect();
               }}
-              className={`flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm font-medium outline-none hover:bg-hover focus-visible:bg-hover ${
+              className={`flex h-10 items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium outline-none hover:bg-hover focus-visible:bg-hover ${
                 item.danger ? "text-danger-text" : "text-fg"
               }`}
             >

@@ -1,10 +1,14 @@
-/** Colores de materia: legibles sobre fondo oscuro y claro, distintos en luminosidad. */
-const PALETTE = ["#C8F169", "#60A5FA", "#F472B6", "#FBBF24", "#A78BFA", "#34D399", "#FB923C"];
+/**
+ * Colores de materia (definidos en globals.css con [data-subject]). Tonos apagados que
+ * combinan con el azul noche y funcionan en modo claro y oscuro.
+ */
+export const SUBJECT_COLORS = ["celeste", "turquesa", "arena", "salvia", "pizarra", "niebla"] as const;
+export type SubjectColor = (typeof SUBJECT_COLORS)[number];
 
-/** Color guardado de la materia o uno estable derivado de su id. */
-export function subjectColor(id: string, stored?: string | null): string {
-  if (stored && /^#[0-9a-f]{6}$/i.test(stored)) return stored;
+/** Color guardado de la materia, o uno estable derivado de su id. */
+export function subjectColor(id: string, stored?: string | null): SubjectColor {
+  if (stored && (SUBJECT_COLORS as readonly string[]).includes(stored)) return stored as SubjectColor;
   let h = 0;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return PALETTE[h % PALETTE.length];
+  return SUBJECT_COLORS[h % SUBJECT_COLORS.length];
 }

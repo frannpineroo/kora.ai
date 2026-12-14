@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import type { FormState } from "@/app/materias/actions";
 import { Button, type ButtonVariant } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -22,6 +22,8 @@ export function CreateDialog({
   hidden,
   variant = "primary",
   tour,
+  trigger,
+  subject,
 }: {
   action: Action;
   name: string;
@@ -35,15 +37,23 @@ export function CreateDialog({
   variant?: ButtonVariant;
   /** Marca para que el tour de bienvenida pueda señalar este botón. */
   tour?: string;
+  /** Botón propio en lugar del estándar (por ejemplo, en la barra lateral). */
+  trigger?: (open: () => void) => ReactNode;
+  /** Clases extra para el estilo del modal (por ejemplo, el color de la materia). */
+  subject?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(action, {});
 
   return (
     <>
-      <Button variant={variant} icon={<PlusIcon />} onClick={() => setOpen(true)} data-tour={tour}>
-        {triggerLabel}
-      </Button>
+      {trigger ? (
+        trigger(() => setOpen(true))
+      ) : (
+        <Button variant={variant} icon={<PlusIcon />} onClick={() => setOpen(true)} data-tour={tour} data-subject={subject}>
+          {triggerLabel}
+        </Button>
+      )}
       <Dialog open={open} onClose={() => setOpen(false)} title={title} description={description}>
         <form action={formAction} className="flex flex-col gap-5">
           {Object.entries(hidden ?? {}).map(([k, v]) => (

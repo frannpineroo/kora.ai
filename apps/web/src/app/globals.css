@@ -1,72 +1,139 @@
 @import "tailwindcss";
 
 /*
- * Sistema de diseño de kora.ai.
- * Oscuro por defecto ("cuaderno de noche") con versión clara automática.
- * Un solo acento (resaltador lima) reservado para la acción principal.
+ * Sistema de diseño de kora.ai: azul noche y celeste.
+ * Oscuro y claro (sigue al sistema salvo que la persona elija uno).
+ * Celeste solo para la acción principal; cada materia tiene su color (data-subject).
  * Usar siempre estos tokens (bg-surface, text-muted, border-line…), nunca colores sueltos.
  */
 :root {
   color-scheme: dark;
-  --bg: #0d0e12;
-  --surface: #15171d;
-  --raised: #1e2129;
-  --subtle: #1a1d25;
-  --hover: #22262f;
-  --line: #2a2e3a;
-  --line-strong: #3a4050;
-  --fg: #ecedf2;
-  --muted: #a3a9b8;
-  --faint: #6b7180;
-  --accent: #c8f169;
-  --accent-hover: #d6f78a;
-  --accent-fg: #11140a;
-  --accent-text: #c8f169;
-  --accent-soft: rgb(200 241 105 / 0.12);
-  --danger: #f87171;
-  --danger-text: #fca5a5;
-  --danger-solid: #dc2626;
-  --danger-soft: rgb(248 113 113 / 0.1);
-  --warn-text: #fde68a;
-  --warn-soft: rgb(251 191 36 / 0.1);
-  --warn-line: rgb(251 191 36 / 0.35);
-  --info-text: #93c5fd;
-  --info: #60a5fa;
-  --info-soft: rgb(96 165 250 / 0.14);
-  --overlay: rgb(4 5 8 / 0.74);
-  --shadow: 0 24px 48px rgb(0 0 0 / 0.5);
+  --bg: #0a1020;
+  --sidebar: #0c1326;
+  --surface: #111a2e;
+  --raised: #162139;
+  --subtle: #141e35;
+  --hover: #1a2643;
+  --line: #1e2a45;
+  --line-strong: #2b3a5c;
+  --fg: #e9eef7;
+  --fg-soft: #d3dae8;
+  --muted: #97a3bb;
+  --faint: #6b7893;
+  --accent: #7dd3f5;
+  --accent-hover: #9adff8;
+  --accent-fg: #04121e;
+  --accent-text: #8edbf7;
+  --accent-soft: rgb(125 211 245 / 0.12);
+  --quote: #0e2236;
+  --danger: #f28b82;
+  --danger-text: #f6aea8;
+  --danger-solid: #d93c3c;
+  --danger-soft: rgb(242 139 130 / 0.1);
+  --warn-text: #e8d3a8;
+  --warn-soft: rgb(224 196 154 / 0.1);
+  --warn-line: rgb(224 196 154 / 0.35);
+  --info-text: #8edbf7;
+  --info: #3e6a84;
+  --info-soft: rgb(125 211 245 / 0.12);
+  --overlay: rgb(4 8 18 / 0.72);
+  --shadow: 0 24px 60px rgb(0 0 0 / 0.45);
 }
 
+/* Claro: elegido a mano, o el del sistema si no se eligió oscuro. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f5f9;
+  --sidebar: #eaeef4;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --subtle: #f0f3f8;
+  --hover: #e6ebf2;
+  --line: #dce2eb;
+  --line-strong: #c5cedb;
+  --fg: #0b1530;
+  --fg-soft: #26324a;
+  --muted: #56627a;
+  --faint: #78839a;
+  --accent: #157ba8;
+  --accent-hover: #126b92;
+  --accent-fg: #ffffff;
+  --accent-text: #0b6e99;
+  --accent-soft: rgb(21 123 168 / 0.1);
+  --quote: #e8f4fa;
+  --danger: #c2362f;
+  --danger-text: #a52c26;
+  --danger-solid: #c2362f;
+  --danger-soft: rgb(194 54 47 / 0.07);
+  --warn-text: #6e5326;
+  --warn-soft: rgb(162 122 63 / 0.1);
+  --warn-line: rgb(162 122 63 / 0.35);
+  --info-text: #0b6e99;
+  --info: #8cc3dc;
+  --info-soft: rgb(21 123 168 / 0.1);
+  --overlay: rgb(11 21 48 / 0.55);
+  --shadow: 0 24px 60px rgb(11 21 48 / 0.14);
+}
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme="dark"]) {
     color-scheme: light;
-    --bg: #f7f7f4;
-    --surface: #ffffff;
-    --raised: #ffffff;
-    --subtle: #f0f0eb;
-    --hover: #ebebe5;
-    --line: #e2e2dc;
-    --line-strong: #c9c9c0;
-    --fg: #15171d;
-    --muted: #565c6b;
-    --faint: #8a8f9b;
-    --accent: #c8f169;
-    --accent-hover: #b9e650;
-    --accent-fg: #11140a;
-    --accent-text: #3f6a0a;
-    --accent-soft: rgb(132 204 22 / 0.16);
-    --danger: #dc2626;
-    --danger-text: #b91c1c;
-    --danger-solid: #dc2626;
-    --danger-soft: rgb(220 38 38 / 0.08);
-    --warn-text: #854d0e;
-    --warn-soft: rgb(234 179 8 / 0.12);
-    --warn-line: rgb(202 138 4 / 0.35);
-    --info-text: #1d4ed8;
-    --info: #3b82f6;
-    --info-soft: rgb(59 130 246 / 0.1);
-    --overlay: rgb(10 12 16 / 0.6);
-    --shadow: 0 24px 48px rgb(15 17 22 / 0.16);
+    --bg: #f3f5f9;
+  --sidebar: #eaeef4;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --subtle: #f0f3f8;
+  --hover: #e6ebf2;
+  --line: #dce2eb;
+  --line-strong: #c5cedb;
+  --fg: #0b1530;
+  --fg-soft: #26324a;
+  --muted: #56627a;
+  --faint: #78839a;
+  --accent: #157ba8;
+  --accent-hover: #126b92;
+  --accent-fg: #ffffff;
+  --accent-text: #0b6e99;
+  --accent-soft: rgb(21 123 168 / 0.1);
+  --quote: #e8f4fa;
+  --danger: #c2362f;
+  --danger-text: #a52c26;
+  --danger-solid: #c2362f;
+  --danger-soft: rgb(194 54 47 / 0.07);
+  --warn-text: #6e5326;
+  --warn-soft: rgb(162 122 63 / 0.1);
+  --warn-line: rgb(162 122 63 / 0.35);
+  --info-text: #0b6e99;
+  --info: #8cc3dc;
+  --info-soft: rgb(21 123 168 / 0.1);
+  --overlay: rgb(11 21 48 / 0.55);
+  --shadow: 0 24px 60px rgb(11 21 48 / 0.14);
+  }
+}
+
+/* Colores de materia: [data-subject] define --s (color) y --s-cover (fondo de portada). */
+[data-subject="celeste"] { --s: #7dd3f5; --s-cover: #123247; }
+[data-subject="turquesa"] { --s: #5edbcb; --s-cover: #0f3335; }
+[data-subject="arena"] { --s: #e0c49a; --s-cover: #33291b; }
+[data-subject="salvia"] { --s: #9fd3ae; --s-cover: #1d3328; }
+[data-subject="pizarra"] { --s: #aebbd6; --s-cover: #232c40; }
+[data-subject="niebla"] { --s: #b9e3f2; --s-cover: #1a2c3d; }
+
+:root[data-theme="light"] {
+  [data-subject="celeste"] { --s: #157ba8; --s-cover: #d7eef8; }
+  [data-subject="turquesa"] { --s: #138a7c; --s-cover: #d3f1ec; }
+  [data-subject="arena"] { --s: #8f6a33; --s-cover: #f1e7d6; }
+  [data-subject="salvia"] { --s: #3f8a57; --s-cover: #dcefe1; }
+  [data-subject="pizarra"] { --s: #4a5a7a; --s-cover: #e1e6ef; }
+  [data-subject="niebla"] { --s: #2c7fa0; --s-cover: #e3f2f8; }
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    [data-subject="celeste"] { --s: #157ba8; --s-cover: #d7eef8; }
+    [data-subject="turquesa"] { --s: #138a7c; --s-cover: #d3f1ec; }
+    [data-subject="arena"] { --s: #8f6a33; --s-cover: #f1e7d6; }
+    [data-subject="salvia"] { --s: #3f8a57; --s-cover: #dcefe1; }
+    [data-subject="pizarra"] { --s: #4a5a7a; --s-cover: #e1e6ef; }
+    [data-subject="niebla"] { --s: #2c7fa0; --s-cover: #e3f2f8; }
   }
 }
 
@@ -75,6 +142,11 @@
   --color-surface: var(--surface);
   --color-raised: var(--raised);
   --color-subtle: var(--subtle);
+  --color-sidebar: var(--sidebar);
+  --color-quote: var(--quote);
+  --color-fg-soft: var(--fg-soft);
+  --color-s: var(--s);
+  --color-s-cover: var(--s-cover);
   --color-hover: var(--hover);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
@@ -97,7 +169,7 @@
   --color-info-text: var(--info-text);
   --color-info-soft: var(--info-soft);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
   --shadow-pop: var(--shadow);
   --animate-shimmer: kora-shimmer 1.4s linear infinite;
   --animate-pop: kora-pop 0.2s ease-out;
@@ -141,7 +213,7 @@ body {
 
 @keyframes kora-ring {
   0%, 100% { box-shadow: 0 0 0 4px var(--bg), 0 0 0 6px var(--accent); }
-  50% { box-shadow: 0 0 0 4px var(--bg), 0 0 0 11px rgb(200 241 105 / 0.3); }
+  50% { box-shadow: 0 0 0 4px var(--bg), 0 0 0 12px var(--accent-soft); }
 }
 
 dialog::backdrop {
