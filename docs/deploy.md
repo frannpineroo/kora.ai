@@ -112,6 +112,15 @@ Para que los mails de registro y de login lleven a tu web y no a `localhost`:
 
 Desde ahí corre solo cada 5 minutos: toma los PDFs pendientes, los resume con Gemini y sale. GitHub a veces demora las tareas programadas unos minutos, así que un resumen puede tardar entre 5 y 15 minutos en aparecer.
 
+## Paso 9. Probar de punta a punta
+
+1. Abrí la web y tocá **Crear cuenta**. Completá nombre, email y contraseña (8 caracteres o más).
+2. Supabase te manda un mail de confirmación. Abrí el link: te lleva a la web ya con la sesión iniciada.
+3. En **Mis materias** creá una materia, adentro un tema, y en el tema subí un PDF. Queda **En cola**.
+4. Cuando corre el worker (paso 8) pasa a **Resumiendo…** y después a **Listo**: tocá **Ver resumen**. No hace falta recargar la página.
+
+El servicio de mails que trae Supabase gratis manda muy pocos mails por hora. Si estás probando con varias cuentas y no llegan, podés apagar la confirmación mientras tanto: **Authentication → Sign In / Providers → Email → Confirm email** (apagado) → **Save**. Con eso, al registrarte entrás directo sin mail. Volvé a prenderlo antes de abrirle la app a otra gente.
+
 ---
 
 ## Qué tener en cuenta
