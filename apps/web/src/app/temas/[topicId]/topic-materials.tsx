@@ -502,7 +502,12 @@ function MaterialCard({
 
       {s && !ready && (
         <div className="flex flex-col gap-3 px-1 pb-1">
-          {step >= 0 && <Steps current={step} />}
+          {step >= 0 && (
+            <Steps
+              current={step}
+              queuedLabel={info && info.attempts > 0 && info.job_status === "queued" ? "Reintentando" : "En cola"}
+            />
+          )}
           <StatusDetail summary={s} info={info} mode={mode} now={now} onKick={onKick} onRetry={onSummarize} />
         </div>
       )}
@@ -538,14 +543,15 @@ function MaterialCard({
   );
 }
 
-function Steps({ current }: { current: number }) {
+function Steps({ current, queuedLabel }: { current: number; queuedLabel: string }) {
   return (
     <ol className="grid grid-cols-4 gap-1.5" aria-label="Progreso del resumen">
-      {STEPS.map((label, i) => {
+      {STEPS.map((step, i) => {
+        const label = i === 1 ? queuedLabel : step;
         const done = i < current;
         const active = i === current;
         return (
-          <li key={label} className="flex flex-col gap-1.5">
+          <li key={step} className="flex flex-col gap-1.5">
             <span
               className={`h-1.5 rounded-full ${done ? "bg-accent" : active ? "animate-pulse bg-accent/60" : "bg-line"}`}
               aria-hidden="true"
@@ -603,14 +609,27 @@ function StatusDetail({
 
   // pending
   const retrying = info && info.attempts > 0 && info.job_status === "queued";
-  const slow = elapsed > SLOW_MS[mode];
+  const slow = !retrying && elapsed > SLOW_MS[mode];
   return (
     <div className="flex flex-col gap-2.5 text-[13px] text-muted">
       {retrying ? (
-        <p>
-          Falló el intento {info.attempts} de {info.max_attempts} ({friendlyError(info.last_error).toLowerCase()}). Se
-          reintenta solo {untilText(Date.parse(info.run_after) - now)}.
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="min-w-[220px] flex-1">
+            El intento {info.attempts} de {info.max_attempts} no salió ({friendlyError(info.last_error).toLowerCase()}).
+            El PDF está guardado y se reintenta solo{" "}
+            {Date.parse(info.run_after) > now
+              ? untilText(Date.parse(info.run_after) - now)
+              : mode === "instant"
+                ? "en unos segundos"
+                : "cuando pase el resumidor automático (cada 5 a 15 minutos)"}
+            .
+          </span>
+          {mode === "instant" && Date.parse(info.run_after) <= now && (
+            <Button size="sm" variant="secondary" onClick={onKick}>
+              Reintentar ahora
+            </Button>
+          )}
+        </div>
       ) : (
         <p>
           En cola {ago(elapsed)}
@@ -658,7 +677,6 @@ function ago(ms: number): string {
 }
 
 function untilText(ms: number): string {
-  if (ms <= 0) return "en cuanto pase el resumidor";
   const s = Math.ceil(ms / 1000);
   return s < 60 ? `en ${s} segundos` : `en ${Math.ceil(s / 60)} minutos`;
 }
