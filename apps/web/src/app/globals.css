@@ -1,31 +1,31 @@
 @import "tailwindcss";
 
 /*
- * Sistema de diseño de kora.ai: azul noche y celeste.
+ * Sistema de diseño de kora.ai: gris oscuro y celeste.
  * Oscuro y claro (sigue al sistema salvo que la persona elija uno).
  * Celeste solo para la acción principal; cada materia tiene su color (data-subject).
  * Usar siempre estos tokens (bg-surface, text-muted, border-line…), nunca colores sueltos.
  */
 :root {
   color-scheme: dark;
-  --bg: #0a1020;
-  --sidebar: #0c1326;
-  --surface: #111a2e;
-  --raised: #162139;
-  --subtle: #141e35;
-  --hover: #1a2643;
-  --line: #1e2a45;
-  --line-strong: #2b3a5c;
-  --fg: #e9eef7;
-  --fg-soft: #d3dae8;
-  --muted: #97a3bb;
-  --faint: #6b7893;
+  --bg: #111214;
+  --sidebar: #161719;
+  --surface: #1b1c1f;
+  --raised: #222327;
+  --subtle: #1e1f22;
+  --hover: #27282c;
+  --line: #2a2b30;
+  --line-strong: #3a3c42;
+  --fg: #ededef;
+  --fg-soft: #d5d6da;
+  --muted: #9d9ea6;
+  --faint: #707179;
   --accent: #7dd3f5;
   --accent-hover: #9adff8;
   --accent-fg: #04121e;
   --accent-text: #8edbf7;
   --accent-soft: rgb(125 211 245 / 0.12);
-  --quote: #0e2236;
+  --quote: #18252c;
   --danger: #f28b82;
   --danger-text: #f6aea8;
   --danger-solid: #d93c3c;
@@ -36,8 +36,8 @@
   --info-text: #8edbf7;
   --info: #3e6a84;
   --info-soft: rgb(125 211 245 / 0.12);
-  --overlay: rgb(4 8 18 / 0.72);
-  --shadow: 0 24px 60px rgb(0 0 0 / 0.45);
+  --overlay: rgb(0 0 0 / 0.72);
+  --shadow: 0 24px 60px rgb(0 0 0 / 0.5);
 }
 
 /* Claro: elegido a mano, o el del sistema si no se eligió oscuro. */
@@ -115,7 +115,7 @@
 [data-subject="turquesa"] { --s: #5edbcb; --s-cover: #0f3335; }
 [data-subject="arena"] { --s: #e0c49a; --s-cover: #33291b; }
 [data-subject="salvia"] { --s: #9fd3ae; --s-cover: #1d3328; }
-[data-subject="pizarra"] { --s: #aebbd6; --s-cover: #232c40; }
+[data-subject="pizarra"] { --s: #b8bcc6; --s-cover: #2a2c31; }
 [data-subject="niebla"] { --s: #b9e3f2; --s-cover: #1a2c3d; }
 
 :root[data-theme="light"] {
